@@ -13,3 +13,4 @@ e2e/shots/
 .claude
 .agents
 
+.env.local
