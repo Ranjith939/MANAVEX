@@ -79,15 +79,12 @@ node tools/studio-model/export.js
 ```
 
 This writes `studio/static/studio/models/studio.glb` (~1.5 MB, merged and
-quantised with gltf-transform), plus the photo-modelled desk props on their
-own. Jaswant's desk: `car.glb` (BMW M4 GT3 die-cast, `carModel.js`), `laptop.glb` (gold
-MacBook Air, `laptopModel.js`), `keyboard.glb` / `mouse.glb` (white RGB
-set, `peripheralsModel.js`) and `iot.glb` (Raspberry Pi 5, ESP32, Uno and
-sensor kit on an ESD mat, `iotModel.js`). Ranjith's desk: `mech_keyboard.glb`
-/ `clear_mouse.glb` (`peripheralsModel.js`), `cup_holder.glb` (clamp-on desk
-cup holder with a Diet Coke can, `drinkModel.js`), `moto.glb` (motorcycle
-figurine on an acrylic disc, `motoModel.js`) and `cradle.glb` (Newton's cradle,
-`cradleModel.js`; `scene.js` swings its end balls, nodes `cradle_l` / `cradle_r`). The export runs on the three.js /
+quantised with gltf-transform), the only model file the site loads. Props
+modelled from photos have their own source file next to `studioModel.js`
+(`carModel.js`, `laptopModel.js`, `peripheralsModel.js`, `iotModel.js`,
+`drinkModel.js`, `cradleModel.js`, `motoModel.js`) but are built into
+`studio.glb`, not exported separately; `scene.js` swings the Newton's cradle's
+end balls (nodes `cradle_l` / `cradle_r`). The export runs on the three.js /
 gltf-transform toolchain installed in `D:\GLB`: `tools/studio-model/node_modules`
 is a directory junction to `D:\GLB\node_modules`. On another machine, run
 `npm i three@0.185 @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions`
