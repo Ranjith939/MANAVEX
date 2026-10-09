@@ -1,0 +1,3 @@
+-r requirements.txt
+# Browser checks: e2e/check.py
+playwright

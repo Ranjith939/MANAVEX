@@ -1,0 +1,7 @@
+django>=5.2,<6.0
+python-decouple
+whitenoise
+gunicorn
+anthropic>=1.12
+# Only needed when DATABASE_URL points at PostgreSQL.
+psycopg2-binary

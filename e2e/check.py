@@ -1,0 +1,104 @@
+"""Browser check for the studio page: screenshots + console errors + key flows.
+
+    python e2e/check.py [base_url] [out_dir]
+
+Desktop (3D): scrolls to each camera marker and screenshots it.
+Mobile (no 3D): screenshots the plain page.
+Flows: AI guide answers a suggested question; inquiry form round-trips.
+Exits non-zero if the page logs errors or a flow fails.
+"""
+import sys
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8765/"
+OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "e2e/shots")
+OUT.mkdir(parents=True, exist_ok=True)
+
+STOPS = [
+    ("hero", 0), ("wall", 0), ("near:0", 0), ("screen:0", 0), ("screen:0", 900),
+    ("back:0", 0), ("near:1", 0), ("screen:3", 300), ("teamIntro", 0), ("founder", 0),
+    ("desk:0", 0), ("desk:1", 0), ("desk:2", 0), ("desk:3", 0), ("desk:4", 0),
+    ("teamAll", 0), ("ai", 0), ("exit", 0),
+]
+
+failures = []
+
+
+def scroll_to_marker(page, pose, offset):
+    page.evaluate(
+        """([pose, offset]) => {
+            const el = document.querySelector(`.cam[data-cam="${pose}"]`);
+            const y = el.getBoundingClientRect().top + scrollY - innerHeight / 2 + offset;
+            document.documentElement.style.scrollBehavior = 'auto';
+            scrollTo(0, y);
+        }""",
+        [pose, offset],
+    )
+
+
+with sync_playwright() as pw:
+    # Hardware WebGL where available; SwiftShader is too slow for this scene.
+    browser = pw.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
+
+    # ---------------------------------------------------------- desktop, 3D
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    errors = []
+    # X4122 is the D3D shader compiler noting float precision in three.js's own shaders.
+    page.on("console", lambda m: m.type in ("error", "warning") and "X4122" not in m.text and errors.append(f"{m.type}: {m.text}"))
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    page.goto(BASE)
+    try:
+        page.wait_for_selector("html.ready", timeout=60000)
+    except Exception:
+        failures.append("3D studio never became ready")
+    page.wait_for_timeout(2500)  # first frames compile shaders
+    print("mode:", page.evaluate("document.documentElement.className"))
+    for i, (pose, offset) in enumerate(STOPS):
+        scroll_to_marker(page, pose, offset)
+        page.wait_for_timeout(1800)
+        page.screenshot(path=str(OUT / f"d{i:02d}_{pose.replace(':', '-')}{'_' + str(offset) if offset else ''}.png"))
+
+    # AI guide flow
+    page.click(".device")
+    page.click(".chat__suggest button >> nth=0")
+    page.wait_for_selector(".chat__log .msg--ai >> nth=1", timeout=60000)
+    answer = page.inner_text(".chat__log .msg--ai >> nth=1")
+    print("AI answer:", answer[:160])
+    if "MANAVEX" not in answer and "team" not in answer.lower():
+        failures.append(f"AI answer looks wrong: {answer[:120]}")
+    page.screenshot(path=str(OUT / "d90_chat.png"))
+    page.keyboard.press("Escape")
+    if errors:
+        failures.extend(errors)
+    page.close()
+
+    # ---------------------------------------------------------- mobile, plain
+    m = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True)
+    m_errors = []
+    m.on("pageerror", lambda e: m_errors.append(str(e)))
+    m.goto(BASE)
+    print("mobile mode:", m.evaluate("document.documentElement.className") or "(plain)")
+    for i, sel in enumerate(["#enter", "#project-cropdesk", "#project-cropdesk .tour", "#project-nest .panel >> nth=2","#team", "#team-ranjith", "#ai", "#inquiry"]):
+        m.locator(sel).first.scroll_into_view_if_needed()
+        m.wait_for_timeout(400)
+        m.screenshot(path=str(OUT / f"m{i:02d}.png"))
+    width = m.evaluate("document.documentElement.scrollWidth")
+    if width > 390:
+        failures.append(f"mobile page scrolls sideways ({width}px)")
+
+    # Inquiry round-trip (no JS needed).
+    m.fill("#id_name", "Test Visitor")
+    m.fill("#id_email", "visitor@example.com")
+    m.fill("#id_message", "We want a dashboard for our sensors.")
+    m.click(".inquiry button[type=submit]")
+    m.wait_for_load_state()
+    if "sent=1" not in m.url or not m.locator(".notice").is_visible():
+        failures.append("inquiry did not confirm")
+    m.screenshot(path=str(OUT / "m90_sent.png"))
+    failures.extend(m_errors)
+    browser.close()
+
+print("\n".join(failures) if failures else "OK — no failures")
+sys.exit(1 if failures else 0)

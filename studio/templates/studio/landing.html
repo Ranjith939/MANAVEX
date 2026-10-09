@@ -1,0 +1,337 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ company.name }} — {{ company.headline }}</title>
+<meta name="description" content="{{ company.summary }}">
+<meta name="theme-color" content="#0b0c0e">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ company.name }} — {{ company.headline }}">
+<meta property="og:description" content="{{ company.summary }}">
+{% if site_url %}<meta property="og:url" content="{{ site_url }}/">
+<meta property="og:image" content="{{ site_url }}{% static 'studio/img/og.jpg' %}">
+<link rel="canonical" href="{{ site_url }}/">{% endif %}
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{% static 'studio/img/mark.svg' %}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="{% static 'studio/css/studio.css' %}">
+<script>
+  // Decide before first paint whether this visit gets the 3D studio. Without
+  // WebGL2, on small screens, with reduced motion, or with ?no3d the page is a
+  // plain, complete document.
+  (function () {
+    var d = document.documentElement, gl = false;
+    try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (gl && !still && innerWidth >= 900 && location.search.indexOf('no3d') < 0) {
+      d.classList.add('has-3d');
+      d.dataset.tier = innerWidth >= 1280 && (navigator.hardwareConcurrency || 4) >= 6 ? 'high' : 'mid';
+    }
+  })();
+</script>
+<script type="application/ld+json">{{ structured_data }}</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "{% static 'studio/vendor/three/three.module.min.js' %}",
+    "three/addons/loaders/GLTFLoader.js": "{% static 'studio/vendor/three/addons/loaders/GLTFLoader.js' %}",
+    "three/addons/environments/RoomEnvironment.js": "{% static 'studio/vendor/three/addons/environments/RoomEnvironment.js' %}",
+    "studio/screens": "{% static 'studio/js/screens.js' %}",
+    "studio/scene": "{% static 'studio/js/scene.js' %}",
+    "studio/chat": "{% static 'studio/js/chat.js' %}"
+  }
+}
+</script>
+<link rel="modulepreload" href="{% static 'studio/js/landing.js' %}">
+</head>
+<body data-model="{% static 'studio/models/studio.glb' %}">
+<a class="skip" href="#projects">Skip to projects</a>
+
+<canvas id="studio-canvas" aria-hidden="true"></canvas>
+<div class="immerse" aria-hidden="true"></div>
+<div class="loader" aria-hidden="true"><span class="loader__bar"></span><span class="loader__label">Powering up the studio</span></div>
+
+<header class="nav">
+  <a class="nav__brand" href="#enter" aria-label="{{ company.name }} home">
+    <img src="{% static 'studio/img/mark.svg' %}" alt="" width="22" height="22"><span>{{ company.name }}</span>
+  </a>
+  <nav aria-label="Primary">
+    <ul class="nav__links">
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#team">Team</a></li>
+      <li><a href="#services">Services</a></li>
+      <li><a href="#ai">Ask AI</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+  <a class="btn btn--primary btn--sm" href="#contact">Start a project</a>
+</header>
+
+<nav class="rail" aria-label="Studio map">
+  <ol>
+    {% for p in projects %}<li><a href="#project-{{ p.slug }}" data-rail="project-{{ p.slug }}" style="--accent: {{ p.accent }}"><span class="rail__n">{{ forloop.counter|stringformat:"02d" }}</span><span class="rail__label">{{ p.name }}</span></a></li>{% endfor %}
+    <li><a href="#team" data-rail="team"><span class="rail__n">◎</span><span class="rail__label">Team</span></a></li>
+    <li><a href="#ai" data-rail="ai"><span class="rail__n">AI</span><span class="rail__label">Ask our AI</span></a></li>
+    <li><a href="#contact" data-rail="contact"><span class="rail__n">→</span><span class="rail__label">Contact</span></a></li>
+  </ol>
+</nav>
+
+<main id="main">
+  <!-- Camera markers (.cam): when a marker crosses the middle of the viewport
+       the camera reaches that pose; between markers it interpolates. -->
+  <section id="enter" class="hero" aria-labelledby="hero-title">
+    <span class="cam" data-cam="hero" aria-hidden="true"></span>
+    <h1 id="hero-title" class="hero__brand">{{ company.name }}</h1>
+    <span class="cam" data-cam="wall" aria-hidden="true"></span>
+  </section>
+
+  <section id="projects" class="wall-intro" aria-labelledby="projects-title">
+    <span class="cam" data-cam="wall" aria-hidden="true"></span>
+    <div class="panel panel--wide">
+      <p class="eyebrow">The project wall</p>
+      <h2 id="projects-title">Every screen, built from the ground up.</h2>
+    </div>
+  </section>
+
+  {% for p in projects %}
+  <article id="project-{{ p.slug }}" class="case" style="--accent: {{ p.accent }}" aria-labelledby="project-{{ p.slug }}-title" data-chapter="project-{{ p.slug }}">
+    <span class="cam" data-cam="near:{{ forloop.counter0 }}" aria-hidden="true"></span>
+    <div class="travel" aria-hidden="true"></div>
+    <span class="cam" data-cam="screen:{{ forloop.counter0 }}" data-dim="1" aria-hidden="true"></span>
+
+    <header class="case__intro">
+      <p class="eyebrow">Monitor {{ forloop.counter|stringformat:"02d" }} · {{ p.category }}{% if p.context %} · {{ p.context }}{% endif %}</p>
+      <h2 id="project-{{ p.slug }}-title">{{ p.name }}</h2>
+      <p class="case__tagline">{{ p.tagline }}</p>
+      <canvas class="fallback-screen" data-visual="{{ p.visual }}" data-accent="{{ p.accent }}" width="640" height="360" role="img" aria-label="Animated preview of {{ p.name }}"></canvas>
+      <ul class="chips" aria-label="Technology">{% for t in p.technologies|slice:":5" %}<li>{{ t }}</li>{% endfor %}</ul>
+    </header>
+
+    {% if p.tour %}
+    <!-- Inside the monitor: frames of the real site roll past on a tilted strip
+         while the step text beside them follows the frame in the middle. -->
+    <section class="tour" aria-label="Inside {{ p.name }}">
+      <div class="tour__stage">
+        <ol class="tour__steps">
+          {% for s in p.tour.steps %}<li data-step="{{ forloop.counter0 }}">
+            <p class="kicker">{{ s.title }}</p>
+            <p>{{ s.text }}</p>
+            {% if forloop.last %}<a class="btn btn--primary" href="{{ p.tour.url }}" target="_blank" rel="noopener">Visit {{ p.tour.url|cut:"https://" }} <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
+          </li>{% endfor %}
+        </ol>
+        <div class="tour__view" aria-hidden="true">
+          <div class="tour__strip">{% for s in p.tour.steps %}{% for f in s.frames %}<img src="{% static f %}" data-step="{{ forloop.parentloop.counter0 }}" alt="" width="1280" height="720" decoding="async">{% endfor %}{% endfor %}</div>
+        </div>
+      </div>
+    </section>
+    {% else %}
+    <section class="panel" aria-label="Why we built it">
+      <p class="kicker">01 — Why we built it</p>
+      <dl class="why">
+        <div><dt>Problem</dt><dd>{{ p.problem }}</dd></div>
+        <div><dt>Why</dt><dd>{{ p.why }}</dd></div>
+        <div><dt>Opportunity</dt><dd>{{ p.opportunity }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel" aria-label="What it is">
+      <p class="kicker">02 — What it is</p>
+      <ol class="flow">{% for step in p.flow %}<li>{{ step }}</li>{% endfor %}</ol>
+      <p>{{ p.what }}</p>
+    </section>
+
+    <section class="panel" aria-label="How we built it">
+      <p class="kicker">03 — How we built it</p>
+      <ol class="arch">
+        {% for layer in p.architecture %}<li><span class="arch__layer">{{ layer.layer }}</span><span class="arch__items">{% for item in layer.items %}<span>{{ item }}</span>{% endfor %}</span></li>{% endfor %}
+      </ol>
+    </section>
+
+    <section class="panel panel--split" aria-label="Technology and outcome">
+      <div>
+        <p class="kicker">04 — Technology</p>
+        <ul class="chips chips--lg">{% for t in p.technologies %}<li>{{ t }}</li>{% endfor %}</ul>
+      </div>
+      <div>
+        <p class="kicker">05 — Outcome</p>
+        <ul class="outcomes">{% for o in p.outcomes %}<li>{{ o }}</li>{% endfor %}</ul>
+      </div>
+    </section>
+    {% endif %}
+
+    <footer class="case__cta">
+      {% if p.tour %}{# the tour ends on its own link #}
+      {% elif p.link %}<a class="btn btn--primary" href="{{ p.link }}" target="_blank" rel="noopener">Explore {{ p.name }} <span aria-hidden="true">→</span><span class="sr-only"> (opens in a new tab)</span></a>
+      {% else %}<button class="btn btn--primary" type="button" data-open-ai data-question="Tell me about {{ p.name }}.">Ask our AI about {{ p.name }} <span aria-hidden="true">→</span></button>{% endif %}
+      {% if not forloop.last %}<a class="btn btn--ghost" href="#project-{{ p.next }}">Next monitor ↓</a>{% else %}<a class="btn btn--ghost" href="#team">Meet the team ↓</a>{% endif %}
+    </footer>
+
+    <span class="cam" data-cam="screen:{{ forloop.counter0 }}" data-dim="1" aria-hidden="true"></span>
+    <div class="travel travel--short" aria-hidden="true"></div>
+    <span class="cam" data-cam="back:{{ forloop.counter0 }}" aria-hidden="true"></span>
+    <div class="travel travel--short" aria-hidden="true"></div>
+  </article>
+  {% endfor %}
+
+  <section id="team" class="team" aria-labelledby="team-title" data-chapter="team">
+    <span class="cam" data-cam="teamIntro" aria-hidden="true"></span>
+    <div class="panel panel--wide">
+      <p class="eyebrow">The studio floor</p>
+      <h2 id="team-title">The people behind the builds</h2>
+      <p>Five workstations, five disciplines. Every active member of the team is a software developer within their specialist area.</p>
+    </div>
+    <div class="travel" aria-hidden="true"></div>
+
+    <span class="cam" data-cam="founder" aria-hidden="true"></span>
+    <aside class="founder" aria-labelledby="founder-title">
+      <p class="kicker">Where it started</p>
+      <h3 id="founder-title">{{ founder.name }}</h3>
+      <p class="founder__role">{{ founder.role }} · {{ company.name }}</p>
+      <p>{{ founder.summary }}</p>
+    </aside>
+    <span class="cam" data-cam="founder" aria-hidden="true"></span>
+    <div class="travel" aria-hidden="true"></div>
+
+    {% for m in team %}
+    <article id="team-{{ m.slug }}" class="member" style="--accent: {{ m.accent }}" aria-labelledby="team-{{ m.slug }}-name">
+      <span class="cam" data-cam="desk:{{ forloop.counter0 }}" aria-hidden="true"></span>
+      <div class="member__card">
+        <p class="kicker">Workstation {{ forloop.counter|stringformat:"02d" }}</p>
+        <h3 id="team-{{ m.slug }}-name">{{ m.name }}</h3>
+        <p class="member__role">{{ m.role }}</p>
+        <p class="member__headline">{{ m.headline }}</p>
+        <canvas class="fallback-screen" data-visual="{{ m.visual }}" data-accent="{{ m.accent }}" width="640" height="360" role="img" aria-label="{{ m.name }}'s workstation monitor"></canvas>
+        <p>{{ m.summary }}</p>
+        <ol class="flow flow--sm">{% for step in m.flow %}<li>{{ step }}</li>{% endfor %}</ol>
+        <details>
+          <summary>Responsibilities</summary>
+          <ul class="outcomes">{% for r in m.responsibilities %}<li>{{ r }}</li>{% endfor %}</ul>
+        </details>
+        <ul class="chips">{% for s in m.specialties %}<li>{{ s }}</li>{% endfor %}</ul>
+        <p class="member__desk"><span aria-hidden="true">◇</span> On the desk: {{ m.desk }}</p>
+      </div>
+      <span class="cam" data-cam="desk:{{ forloop.counter0 }}" aria-hidden="true"></span>
+      <div class="travel travel--short" aria-hidden="true"></div>
+    </article>
+    {% endfor %}
+
+    <div class="team-all">
+      <span class="cam" data-cam="teamAll" aria-hidden="true"></span>
+      <div class="panel panel--wide">
+        <h2>Five People. Different Disciplines. One Mission.</h2>
+        <p>We design, build and experiment across software, AI, IoT, cybersecurity and digital experiences.</p>
+        <ul class="capabilities">{% for c in capabilities %}<li>{{ c }}</li>{% endfor %}</ul>
+        <h3 class="kicker">How we work together</h3>
+        <ul class="shared">{% for s in shared %}<li><span class="shared__area">{{ s.area }}</span><strong>{{ s.pair }}</strong><span>{{ s.detail }}</span></li>{% endfor %}</ul>
+      </div>
+      <span class="cam" data-cam="teamAll" aria-hidden="true"></span>
+    </div>
+  </section>
+
+  <section id="services" class="services" aria-labelledby="services-title">
+    <div class="panel panel--wide">
+      <p class="eyebrow">What we build for clients</p>
+      <h2 id="services-title">Services</h2>
+      <ul class="service-grid">{% for s in services %}<li><strong>{{ s.name }}</strong><span>{{ s.detail }}</span></li>{% endfor %}</ul>
+      <h3 class="kicker">Our approach</h3>
+      <ol class="approach">{% for a in company.approach %}<li>{{ a }}</li>{% endfor %}</ol>
+    </div>
+    <div class="travel travel--short" aria-hidden="true"></div>
+  </section>
+
+  <section id="ai" class="ai" aria-labelledby="ai-title" data-chapter="ai">
+    <span class="cam" data-cam="ai" aria-hidden="true"></span>
+    <div class="terminal">
+      <p class="terminal__bar"><span class="led"></span>MX-GUIDE // STUDIO TERMINAL</p>
+      <h2 id="ai-title">Ask our AI</h2>
+      <p>The studio guide answers from our approved project, team and service records — and says so when it doesn't know.</p>
+      <ul class="suggest">{% for q in suggested %}<li><button type="button" data-open-ai data-question="{{ q }}">{{ q }}</button></li>{% endfor %}</ul>
+      <button class="btn btn--primary" type="button" data-open-ai>Open the terminal</button>
+    </div>
+    <span class="cam" data-cam="ai" aria-hidden="true"></span>
+    <div class="travel travel--short" aria-hidden="true"></div>
+  </section>
+
+  <section id="contact" class="contact" aria-labelledby="contact-title" data-chapter="contact">
+    <span class="cam" data-cam="exit" data-light="1" aria-hidden="true"></span>
+    <div class="contact__inner">
+      <h2 id="contact-title">Have an idea?<br><em>Let's build it.</em></h2>
+      <div class="actions">
+        <a class="btn btn--primary" href="#inquiry">Start a Project</a>
+        {% if contact.email %}<a class="btn btn--ghost" href="mailto:{{ contact.email }}">Email {{ contact.email }}</a>{% endif %}
+        {% if contact.whatsapp_url %}<a class="btn btn--ghost" href="{{ contact.whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+        {% if contact.linkedin %}<a class="btn btn--ghost" href="{{ contact.linkedin }}" target="_blank" rel="noopener">LinkedIn</a>{% endif %}
+        <a class="btn btn--ghost" href="#projects">View Projects</a>
+      </div>
+
+      <form id="inquiry" class="inquiry" method="post" action="{% url 'studio:inquiry' %}" aria-labelledby="inquiry-title" novalidate>
+        {% csrf_token %}
+        <h3 id="inquiry-title">Project inquiry</h3>
+        {% if sent %}<p class="notice" role="status">Thank you — your inquiry is in. The team will reply to your email.</p>{% endif %}
+        {% if form.non_field_errors %}<p class="notice notice--error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+        <div class="field">
+          <label for="id_name">Your name</label>
+          <input id="id_name" name="name" type="text" maxlength="120" autocomplete="name" required value="{{ form.name.value|default_if_none:'' }}"{% if form.name.errors %} aria-invalid="true" aria-describedby="err-name"{% endif %}>
+          {% if form.name.errors %}<p class="err" id="err-name">{{ form.name.errors|join:" " }}</p>{% endif %}
+        </div>
+        <div class="field">
+          <label for="id_email">Email</label>
+          <input id="id_email" name="email" type="email" maxlength="254" autocomplete="email" required value="{{ form.email.value|default_if_none:'' }}"{% if form.email.errors %} aria-invalid="true" aria-describedby="err-email"{% endif %}>
+          {% if form.email.errors %}<p class="err" id="err-email">{{ form.email.errors|join:" " }}</p>{% endif %}
+        </div>
+        <div class="field">
+          <label for="id_company">Company <span class="opt">(optional)</span></label>
+          <input id="id_company" name="company" type="text" maxlength="160" autocomplete="organization" value="{{ form.company.value|default_if_none:'' }}">
+        </div>
+        <div class="field">
+          <label for="id_kind">What do you need?</label>
+          <select id="id_kind" name="kind">{% for value, label in form.fields.kind.choices %}<option value="{{ value }}"{% if form.kind.value == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        </div>
+        <div class="field field--full">
+          <label for="id_message">Tell us about the project</label>
+          <textarea id="id_message" name="message" rows="5" maxlength="4000" required{% if form.message.errors %} aria-invalid="true" aria-describedby="err-message"{% endif %}>{{ form.message.value|default_if_none:'' }}</textarea>
+          {% if form.message.errors %}<p class="err" id="err-message">{{ form.message.errors|join:" " }}</p>{% endif %}
+        </div>
+        <div class="hp" aria-hidden="true"><label for="id_website">Website</label><input id="id_website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+        <button class="btn btn--primary" type="submit">Send inquiry</button>
+      </form>
+    </div>
+    <span class="cam" data-cam="exit" data-light="1" aria-hidden="true"></span>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>© {% now "Y" %} {{ company.legal_name }}</p>
+  <p><a href="#enter">Back to the entrance ↑</a></p>
+</footer>
+
+<!-- The AI guide, as an in-world device: a desk terminal, not a chat bubble. -->
+<button class="device" type="button" data-open-ai aria-haspopup="dialog" aria-controls="ai-dialog">
+  <span class="device__ring" aria-hidden="true"></span>
+  <span class="device__label">Ask our AI</span>
+  <span class="device__wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+</button>
+
+<dialog id="ai-dialog" class="chat" aria-labelledby="chat-title" data-ask-url="{% url 'studio:ask' %}">
+  <header class="chat__head">
+    <p id="chat-title"><span class="led"></span>MX-GUIDE <span class="chat__sub">answers from MANAVEX records only</span></p>
+    <button type="button" class="chat__close" data-close-ai aria-label="Close the AI guide">✕</button>
+  </header>
+  <div class="chat__log" role="log" aria-live="polite" aria-relevant="additions">
+    <p class="msg msg--ai">Hi — I'm the studio guide. Ask me about our projects, the team, our services, or how to start a project.</p>
+  </div>
+  <ul class="chat__suggest">{% for q in suggested|slice:":4" %}<li><button type="button" data-question="{{ q }}">{{ q }}</button></li>{% endfor %}</ul>
+  <form class="chat__form">
+    <label class="sr-only" for="chat-input">Your question</label>
+    <input id="chat-input" name="q" type="text" maxlength="500" autocomplete="off" placeholder="Ask about a project, a person, a service…" required>
+    <button class="btn btn--primary btn--sm" type="submit">Send</button>
+  </form>
+</dialog>
+
+{{ scene_data|json_script:"scene-data" }}
+<script type="module" src="{% static 'studio/js/landing.js' %}"></script>
+</body>
+</html>
