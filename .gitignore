@@ -6,3 +6,6 @@ db.sqlite3
 staticfiles/
 tools/studio-model/node_modules
 e2e/shots/
+
+.vercel
+.env*
