@@ -134,7 +134,7 @@ class ClaudeGuideTests(TestCase):
         with mock.patch("anthropic.resources.beta.messages.Messages.create", side_effect=err):
             result = assistant.answer("Who handles cybersecurity?")
         self.assertEqual(result["source"], "local")
-        self.assertIn("Sumanth", result["answer"])
+        self.assertIn("sumant", result["answer"])
 
 
 class LocalAnswerTests(TestCase):

@@ -130,7 +130,7 @@ _PROJECT_ALIASES = {
 _ROLE_WORDS = [
     (r"\bcto\b|\b3d\b|full[- ]?stack|technical direction", "ranjith"),
     (r"\bceo\b|product|client|business", "jaswant"),
-    (r"secur|cyber|infrastructure|deploy|hosting|backup|reliab|cloud", "sumanth"),
+    (r"secur|cyber|infrastructure|deploy|hosting|backup|reliab|cloud", "sumant"),
     (r"agent|chatbot|conversation", "vignesh"),
     (r"machine learning|\bml\b|model", "charith"),
 ]

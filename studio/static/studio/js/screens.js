@@ -417,9 +417,9 @@ const DESK = {
     }
   },
 
-  sumanth(c, W, H, t, a) {
+  sumant(c, W, H, t, a) {
     backdrop(c, W, H, a);
-    topbar(c, W, H, a, 'Systems status', 'SUMANTH');
+    topbar(c, W, H, a, 'Systems status', 'sumant');
     const s = H / 576;
     const rows = [['SYSTEM', 'ONLINE'], ['SECURITY', 'SECURE'], ['BACKUPS', 'READY'], ['ACCESS', 'CONTROLLED'], ['RELEASE', 'STABLE']];
     rows.forEach(([k, v], i) => {
@@ -584,7 +584,7 @@ const OTHER = {
     label(c, 'MANAVEX', W / 2, H * 0.86, 30 * s, 'rgba(246,236,220,0.55)', MONO);
     c.textAlign = 'left';
   },
-  // Desk photo frame: a monogram until real photos are added.
+  // Desk photo frame: a monogram for anyone without a photo in content.py.
   photo(c, W, H, t, a, data) {
     const g = c.createLinearGradient(0, 0, W, H);
     g.addColorStop(0, rgba(a, 0.55)); g.addColorStop(1, '#101317');

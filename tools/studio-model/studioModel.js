@@ -4,18 +4,26 @@
 // Units are metres. The visitor enters at +z and faces the project wall at z = -6.
 // Names matter: studio/static/studio/js/scene.js finds these nodes at runtime.
 //   proj_screen_0..5        wall monitors (canvas textures applied at runtime)
-//   desk_k / desk_screen_k  workstations 0..4 (Jaswant, Ranjith, Sumanth, Charith, Vignesh)
+//   desk_k / desk_screen_k  workstations 0..4 (Jaswant, Ranjith, sumant, Charith, Vignesh)
 //   desk_screen2_k          second screen (Charith, Vignesh)
 //   desk_frame_k            photo frame on each desk
 //   desk_lamp_k             desk lamp shade
 //   led_desk_k              under-desk strip, recoloured per person
 //   spin_k                  props the site rotates
+//   cradle_l / cradle_r     Newton's cradle end balls the site swings (Ranjith)
 //   founder / founder_screen
 //   ai_kiosk / ai_screen / ai_ring
 //   exit_door / exit_glow
 // Screen sizes here must match SCREEN_SIZE in scene.js.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { buildCar } from './carModel.js';
+import { buildLaptop } from './laptopModel.js';
+import { buildKeyboard, buildMouse, buildMechKeyboard, buildClearMouse } from './peripheralsModel.js';
+import { buildCupHolder } from './drinkModel.js';
+import { buildCradle } from './cradleModel.js';
+import { buildMotoFigurine } from './motoModel.js';
+import { buildIotKit } from './iotModel.js';
 
 export const ROOM = { w: 15, h: 4.2, back: -6, front: 9 };
 export const WALL_MONITORS = [-5.5, -3.3, -1.1, 1.1, 3.3, 5.5].map((x) => ({ x, y: 2.35, z: -5.86 }));
@@ -221,14 +229,21 @@ export class StudioModel {
     this.#rbox(0.22, 0.012, 0.16, 0.004, M.metal, g, [0, top + 0.006, -0.26]);
     this.#monitor(g, mw, mh, [0, my, -0.24], [-0.06, 0, 0], `desk_screen_${k}`);
 
-    this.#rbox(0.44, 0.018, 0.14, 0.005, M.plastic_dark, g, [0, top + 0.009, 0.12]);
-    this.#rbox(0.06, 0.02, 0.1, 0.01, M.plastic_dark, g, [0.34, top + 0.01, 0.13]);
+    // Jaswant's and Ranjith's keyboards and mice are modelled from photos (see #jaswant, #ranjith).
+    if (k > 1) {
+      this.#rbox(0.44, 0.018, 0.14, 0.005, M.plastic_dark, g, [0, top + 0.009, 0.12]);
+      this.#rbox(0.06, 0.02, 0.1, 0.01, M.plastic_dark, g, [0.34, top + 0.01, 0.13]);
+    }
     this.#chair(g, k);
 
-    // Photo frame, angled toward the chair.
-    const fx = -W / 2 + 0.2;
-    this.#box(0.2, 0.26, 0.015, M.frame_wood, g, [fx, top + 0.13, -0.12], [-0.25, 0.35, 0]);
-    this.#mesh(new THREE.PlaneGeometry(0.16, 0.21), M.screen, g, [fx + 0.003, top + 0.132, -0.111], [-0.25, 0.35, 0], `desk_frame_${k}`);
+    // Photo frame, angled toward the chair (right of the monitor for Jaswant, left otherwise).
+    const [fx, fz, fy] = k === 0 ? [0.46, -0.2, -0.35] : [-W / 2 + 0.2, -0.12, 0.35];
+    const fr = new THREE.Group();
+    fr.position.set(fx, top + 0.13, fz);
+    fr.rotation.set(-0.25, fy, 0);
+    g.add(fr);
+    this.#box(0.2, 0.26, 0.015, M.frame_wood, fr, [0, 0, 0]);
+    this.#mesh(new THREE.PlaneGeometry(0.16, 0.21), M.screen, fr, [0, 0.002, 0.009], undefined, `desk_frame_${k}`);
 
     // Desk lamp (left side for Charith, whose right side holds a second screen).
     const lx = k === 3 ? -W / 2 + 0.1 : W / 2 - 0.15;
@@ -237,7 +252,7 @@ export class StudioModel {
     this.#cyl(0.03, 0.08, 0.09, M.desk_frame, g, [lx, top + 0.44, -0.18], [0.5, 0, 0]);
     this.#mesh(new THREE.CircleGeometry(0.075, 24), M.lamp_glow, g, [lx, top + 0.415, -0.15], [Math.PI / 2 + 0.5, 0, 0], `desk_lamp_${k}`);
 
-    [this.#jaswant, this.#ranjith, this.#sumanth, this.#charith, this.#vignesh][k].call(this, g, top, W);
+    [this.#jaswant, this.#ranjith, this.#sumant, this.#charith, this.#vignesh][k].call(this, g, top, W);
   }
 
   #chair(parent, k) {
@@ -263,7 +278,8 @@ export class StudioModel {
   }
 
   // ---------------------------------------------------- per-person dressing
-  // Jaswant — CEO / product & engineering: roadmap board, laptop, notebook.
+  // Jaswant — CEO / product & engineering: roadmap board, laptop, notebook, a
+  // BMW M4 GT3 die-cast and an IoT prototyping kit.
   #jaswant(g, top, W) {
     const M = this.mats;
     const b = new THREE.Group();
@@ -283,26 +299,61 @@ export class StudioModel {
       }
       this.#box(0.98, 0.004, 0.002, M.desk_frame, b, [0, 1.42 - row * 0.22, 0.014]);
     }
-    const lp = new THREE.Group();
-    lp.position.set(-0.45, top, 0.05);
-    lp.rotation.y = 0.35;
+    const lp = buildLaptop(); // gold MacBook Air
+    lp.position.set(-0.52, top, -0.19);
+    lp.rotation.y = 0.25;
     g.add(lp);
-    this.#rbox(0.32, 0.012, 0.22, 0.004, M.metal, lp, [0, 0.006, 0]);
-    this.#rbox(0.32, 0.22, 0.008, 0.004, M.metal, lp, [0, 0.11, -0.11], [-0.25, 0, 0]);
     this.#box(0.22, 0.012, 0.28, M.paper, g, [0.42, top + 0.006, 0.05], [0, -0.2, 0]);
     this.#cyl(0.04, 0.035, 0.1, M.mug, g, [0.62, top + 0.05, -0.15]);
+
+    // ~0.2 m long, front-right corner, nose toward the chair so the desk camera gets the photo's 3/4 view.
+    const kb = buildKeyboard(); // white 68-key, RGB underglow
+    kb.position.set(0, top, 0.12);
+    g.add(kb);
+    const mouse = buildMouse();
+    mouse.position.set(0.225, top, 0.13);
+    mouse.rotation.y = -0.1;
+    g.add(mouse);
+
+    const car = buildCar();
+    car.scale.setScalar(1 / 24);
+    car.position.set(0.62, top, 0.28);
+    car.rotation.y = Math.PI + 0.5;
+    g.add(car);
+
+    // IoT kit on its mat in front of the keyboard, 1.2x so the parts read from the desk camera.
+    const iot = buildIotKit();
+    iot.scale.setScalar(1.2);
+    iot.position.set(0.06, top, 0.295);
+    g.add(iot);
   }
 
-  // Ranjith — CTO, full-stack, 3D: ultrawide, a printed model on a turntable, sketches, a desktop printer.
+  // Ranjith — CTO, full-stack, 3D: ultrawide, a Newton's cradle, sketches, a desktop printer,
+  // a black RGB mechanical keyboard, a clear mouse, a motorcycle figurine and a Diet Coke
+  // in a cup holder clamped to the desk's front edge.
   #ranjith(g, top, W) {
     const M = this.mats;
-    this.#cyl(0.11, 0.12, 0.025, M.desk_frame, g, [0.62, top + 0.012, -0.05]);
-    const spin = new THREE.Group();
-    spin.name = 'spin_1';
-    spin.position.set(0.62, top + 0.15, -0.05);
-    g.add(spin);
-    this.#mesh(new THREE.IcosahedronGeometry(0.09, 1), M.model_print, spin, [0, 0, 0]);
-    this.#mesh(new THREE.TorusGeometry(0.12, 0.004, 6, 48), M.led_cool, spin, [0, 0, 0], [Math.PI / 2.4, 0, 0]);
+    const kb = buildMechKeyboard();
+    kb.position.set(0, top, 0.12);
+    g.add(kb);
+    const mouse = buildClearMouse();
+    mouse.position.set(0.32, top, 0.13);
+    mouse.rotation.y = -0.1;
+    g.add(mouse);
+    // Front-right, nose (local +x) pointed at the chair (#chair, at 0.05, 0.78).
+    const moto = buildMotoFigurine();
+    moto.position.set(0.68, top, 0.24);
+    moto.rotation.y = Math.atan2(-(0.78 - 0.24), 0.05 - 0.68);
+    g.add(moto);
+    const cup = buildCupHolder(); // clamped to the front edge near the right corner
+    cup.position.set(0.82, top, 0.4);
+    cup.rotation.y = -Math.PI / 2; // clamp's outward +x → desk front (+z)
+    cup.getObjectByName('diet_coke').rotation.y = Math.PI / 2; // wordmark still toward the chair
+    g.add(cup);
+    const cradle = buildCradle(); // where the turntable was, end balls swing (scene.js)
+    cradle.position.set(0.62, top, -0.05);
+    cradle.rotation.y = -0.25;
+    g.add(cradle);
     this.#box(0.3, 0.004, 0.21, M.paper, g, [-0.55, top + 0.002, 0.1], [0, 0.25, 0]);
     this.#box(0.3, 0.004, 0.21, M.paper, g, [-0.5, top + 0.006, 0.14], [0, 0.05, 0]);
     const p = new THREE.Group();
@@ -315,8 +366,8 @@ export class StudioModel {
     this.#box(0.4, 0.015, 0.015, M.led_warm, p, [0, 0.58, 0.26]);
   }
 
-  // Sumanth — reliability & security: server rack, laptop, security key, network switch.
-  #sumanth(g, top, W) {
+  // sumant — reliability & security: server rack, laptop, security key, network switch.
+  #sumant(g, top, W) {
     const M = this.mats;
     const r = new THREE.Group();
     r.position.set(W / 2 + 0.42, 0, -0.1);

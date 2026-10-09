@@ -109,7 +109,10 @@ def _render_landing(request, form=None, status=200):
                     for p in content.PROJECTS
                 ],
                 "team": [
-                    {k: m[k] for k in ("slug", "name", "role", "headline", "accent", "visual", "flow", "specialties")}
+                    {
+                        **{k: m[k] for k in ("slug", "name", "role", "headline", "accent", "visual", "flow", "specialties")},
+                        "photo": static(m["photo"]) if m.get("photo") else "",
+                    }
                     for m in content.TEAM
                 ],
                 "founder": content.FOUNDER,

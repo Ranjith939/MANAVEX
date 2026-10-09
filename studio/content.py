@@ -268,7 +268,8 @@ TEAM = [
             "Co-leads technology direction with Ranjith",
         ],
         "specialties": ["Product Vision", "Product Engineering", "Backend", "APIs", "Databases", "Client Solutions"],
-        "desk": "A roadmap board, a laptop and a notebook of client plans.",
+        "desk": "A roadmap board, a gold MacBook Air, a notebook of client plans, an IoT prototyping kit and a BMW M4 GT3 model.",
+        "photo": "studio/img/team/jaswant.jpg",  # desk photo frame; without one the frame shows a monogram
     },
     {
         "slug": "ranjith",
@@ -285,19 +286,20 @@ TEAM = [
             "Application architecture, integrations and reusable components",
             "3D modelling, 3D rendering and 3D experiences in products",
             "Code quality, performance, security and maintainability",
-            "Deployment readiness and infrastructure coordination with Sumanth",
+            "Deployment readiness and infrastructure coordination with sumant",
             "Technical budgeting and infrastructure/software cost planning",
         ],
         "specialties": ["Technology", "Full-Stack Development", "Architecture", "3D Modelling", "3D Rendering"],
-        "desk": "An ultrawide monitor, a printed 3D model on a turntable, sketches and a desktop 3D printer.",
+        "desk": "An ultrawide monitor, an RGB mechanical keyboard, a Newton's cradle, an adventure-motorcycle figurine, a Diet Coke in a clamp-on cup holder, sketches and a desktop 3D printer.",
+        "photo": "studio/img/team/ranjith.jpg",
     },
     {
-        "slug": "sumanth",
-        "name": "Sumanth",
+        "slug": "sumant",
+        "name": "sumant",
         "role": "Chief of Systems Reliability & Security",
         "headline": "Security • Infrastructure • Reliability • Deployment",
         "accent": "#4CFF9A",
-        "visual": "sumanth",
+        "visual": "sumant",
         "flow": ["Application", "Security", "Infrastructure", "Deployment", "Monitoring", "Recovery"],
         "summary": "Keeps every system secure, available and recoverable — from cloud setup and hosting to access control and reliable releases.",
         "responsibilities": [
@@ -359,7 +361,7 @@ FOUNDER = {
 
 SHARED = [
     {"pair": "Jaswant + Ranjith", "area": "Product", "detail": "Product planning and engineering decisions"},
-    {"pair": "Ranjith + Sumanth", "area": "Technology", "detail": "Technical deployment readiness and infrastructure coordination"},
+    {"pair": "Ranjith + sumant", "area": "Technology", "detail": "Technical deployment readiness and infrastructure coordination"},
     {"pair": "Charith + Vignesh", "area": "AI / ML", "detail": "AI/ML and agentic AI features"},
     {"pair": "Everyone", "area": "Delivery", "detail": "Estimate work, communicate progress, review quality, raise risks early"},
 ]
@@ -367,7 +369,7 @@ SHARED = [
 FAQS = [
     {"q": "How can I start a project with you?", "a": "Use the project inquiry form at the end of this page (or the Start a Project button). Tell us what you want to build; the team replies to your email."},
     {"q": "Can you build a custom AI application?", "a": "Yes. Charith leads AI and machine-learning model development and evaluation; Vignesh builds agentic AI, chatbots, conversational flows and tool integrations; the rest of the team builds the software around them."},
-    {"q": "Who handles cybersecurity?", "a": "Sumanth, Chief of Systems Reliability & Security: cybersecurity, infrastructure security, cloud setup, deployment, hosting, backups, recovery and access control."},
+    {"q": "Who handles cybersecurity?", "a": "sumant, Chief of Systems Reliability & Security: cybersecurity, infrastructure security, cloud setup, deployment, hosting, backups, recovery and access control."},
 ]
 
 SUGGESTED_QUESTIONS = [

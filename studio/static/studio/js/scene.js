@@ -80,7 +80,8 @@ export async function startStudio({ canvas, modelUrl, data, onProgress, tier }) 
     return item;
   }
 
-  // A project with a real site shows a capture of it instead of a drawn screen.
+  // A project with a real site shows a capture of it instead of a drawn screen;
+  // a team member with a photo gets it in their desk frame.
   function photo(meshName, url) {
     const mesh = node(meshName);
     if (!mesh) return;
@@ -94,7 +95,8 @@ export async function startStudio({ canvas, modelUrl, data, onProgress, tier }) 
     : screen(`proj_screen_${k}`, p.visual, p.accent, SCREEN_SIZE.proj, p, 896)));
   data.team.forEach((m, k) => {
     screen(`desk_screen_${k}`, m.visual, m.accent, SCREEN_SIZE[`desk_${k}`] || SCREEN_SIZE.desk, m, k === 1 ? 1024 : 768);
-    screen(`desk_frame_${k}`, 'photo', m.accent, SCREEN_SIZE.frame, m, 160);
+    if (m.photo) photo(`desk_frame_${k}`, m.photo);
+    else screen(`desk_frame_${k}`, 'photo', m.accent, SCREEN_SIZE.frame, m, 160);
   });
   screen('desk_screen2_3', 'charith2', data.team[3]?.accent, SCREEN_SIZE.desk_screen2_3, {}, 256);
   screen('desk_screen2_4', 'vignesh2', data.team[4]?.accent, SCREEN_SIZE.desk_screen2_4, {}, 256);
@@ -121,7 +123,8 @@ export async function startStudio({ canvas, modelUrl, data, onProgress, tier }) 
   exitLight.position.set(6.9, 1.8, 3.25);
   scene.add(exitLight);
   const exitGlow = node('exit_glow');
-  const spinners = ['spin_1', 'spin_4', 'ai_ring'].map(node).filter(Boolean);
+  const spinners = ['spin_4', 'ai_ring'].map(node).filter(Boolean);
+  const cradle = ['cradle_l', 'cradle_r'].map(node);
 
   // ------------------------------------------------------------------ poses
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -251,7 +254,14 @@ export async function startStudio({ canvas, modelUrl, data, onProgress, tier }) 
       deskLight.color.lerp(desks[ad].color, k);
     }
     deskLight.intensity += ((ad >= 0 ? 6 : 0) - deskLight.intensity) * k;
-    spinners.forEach((s, i) => { s.rotation.y += dt * (i === 2 ? 0.8 : 0.6); });
+    spinners.forEach((s, i) => { s.rotation.y += dt * (i === 1 ? 0.8 : 0.6); });
+    // Newton's cradle: one swing wave, the left ball takes the outward half,
+    // the right ball the other, so they trade at the bottom at full speed.
+    if (cradle[0] && cradle[1]) {
+      const a = 0.5 * Math.sin(elapsed * 6);
+      cradle[0].rotation.z = Math.min(0, a);
+      cradle[1].rotation.z = Math.max(0, a);
+    }
 
     // Screens redraw only when visible; the one being looked at runs fastest.
     camera.updateMatrixWorld();

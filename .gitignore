@@ -9,3 +9,7 @@ e2e/shots/
 
 .vercel
 .env*
+.claude/settings.local.json
+.claude
+.agents
+
