@@ -98,6 +98,7 @@ def _render_landing(request, form=None, status=200):
             "suggested": content.SUGGESTED_QUESTIONS,
             "contact": content.contact(),
             "site_url": settings.SITE_URL,
+            "vercel_analytics": settings.VERCEL_ANALYTICS,
             "form": form or InquiryForm(),
             "sent": request.GET.get("sent") == "1",
             "scene_data": {

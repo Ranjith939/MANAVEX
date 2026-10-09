@@ -156,6 +156,8 @@ MANAVEX_CONTACT_EMAIL = config("MANAVEX_CONTACT_EMAIL", default="")
 MANAVEX_WHATSAPP = config("MANAVEX_WHATSAPP", default="")
 MANAVEX_LINKEDIN_URL = config("MANAVEX_LINKEDIN_URL", default="")
 SITE_URL = config("SITE_URL", default="")  # absolute origin for Open Graph, e.g. https://manavex.com
+# Vercel sets VERCEL=1; its Web Analytics script only exists on Vercel deployments.
+VERCEL_ANALYTICS = config("VERCEL", default=False, cast=bool)
 
 # --- AI studio guide (studio/assistant.py) -----------------------------------
 # Claude, via the official anthropic SDK. Without a key the guide answers from

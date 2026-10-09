@@ -41,6 +41,13 @@ class LandingTests(TestCase):
         self.assertNotIn("&", payload)
         self.assertEqual(json.loads(payload)["name"], content.COMPANY["legal_name"])
 
+    def test_vercel_analytics_only_on_vercel(self):
+        url = reverse("studio:landing")
+        with override_settings(VERCEL_ANALYTICS=False):
+            self.assertNotIn("/_vercel/insights/", self.client.get(url).content.decode())
+        with override_settings(VERCEL_ANALYTICS=True):
+            self.assertIn("/_vercel/insights/script.js", self.client.get(url).content.decode())
+
     def test_unconfigured_contact_channels_are_hidden(self):
         html = self.client.get(reverse("studio:landing")).content.decode()
         self.assertNotIn("mailto:", html)

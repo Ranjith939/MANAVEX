@@ -46,6 +46,8 @@
 }
 </script>
 <link rel="modulepreload" href="{% static 'studio/js/landing.js' %}">
+{% if vercel_analytics %}<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>{% endif %}
 </head>
 <body data-model="{% static 'studio/models/studio.glb' %}">
 <a class="skip" href="#projects">Skip to projects</a>
