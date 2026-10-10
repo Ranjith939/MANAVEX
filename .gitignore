@@ -5,6 +5,7 @@ __pycache__/
 db.sqlite3
 staticfiles/
 tools/studio-model/node_modules
+tools/studio-model/build/
 e2e/shots/
 
 .vercel

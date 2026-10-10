@@ -48,7 +48,7 @@ non-zero on console errors or a failed flow.
 | AI guide (Claude + local fallback) | `studio/assistant.py` |
 | AI terminal UI | `studio/static/studio/js/chat.js` |
 | Inquiry model / views | `studio/models.py`, `studio/views.py` |
-| Studio 3D model source | `tools/studio-model/studioModel.js` |
+| Studio 3D model source / Blender bake | `tools/studio-model/studioModel.js`, `tools/studio-model/blender/studio.py` |
 
 ### Changing content
 
@@ -72,24 +72,46 @@ room at the exit.
 ### 3D model
 
 `tools/studio-model/studioModel.js` builds the room from three.js primitives.
-Every object is original; no existing model is used. To rebuild the GLB:
+Every object is original; no existing model is used. Props modelled from photos
+have their own source file next to it (`carModel.js`, `laptopModel.js`,
+`peripheralsModel.js`, `iotModel.js`, `drinkModel.js`, `cradleModel.js`,
+`motoModel.js`) but are built into `studio.glb`, not exported separately.
+To rebuild:
 
 ```sh
-node tools/studio-model/export.js
+set BLENDER=D:\blender.exe                     # Blender 5.2+; or have `blender` on PATH
+node tools/studio-model/export.js               # ~4 min on a laptop GPU
+node tools/studio-model/export.js --stills      # + Cycles renders, ~15 min more
 ```
 
-This writes `studio/static/studio/models/studio.glb` (~1.5 MB, merged and
-quantised with gltf-transform), the only model file the site loads. Props
-modelled from photos have their own source file next to `studioModel.js`
-(`carModel.js`, `laptopModel.js`, `peripheralsModel.js`, `iotModel.js`,
-`drinkModel.js`, `cradleModel.js`, `motoModel.js`) but are built into
-`studio.glb`, not exported separately; `scene.js` swings the Newton's cradle's
-end balls (nodes `cradle_l` / `cradle_r`). The export runs on the three.js /
-gltf-transform toolchain installed in `D:\GLB`: `tools/studio-model/node_modules`
-is a directory junction to `D:\GLB\node_modules`. On another machine, run
-`npm i three@0.185 @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions`
+Three stages, one command:
+
+1. **three.js** builds the studio → `tools/studio-model/build/studio-raw.glb`.
+2. **Blender** (`tools/studio-model/blender/studio.py`, headless) chamfers box
+   edges, lights the room, and bakes its lighting with Cycles (ambient with
+   occlusion, ceiling panels, desk lamps, screen glow, soft shadows) into one
+   2048² lightmap, stored in UV0 of every lit mesh. It also saves
+   `build/studio.blend`, the whole studio with lights, to open in Blender.
+3. **gltf-transform** merges, quantises and meshopt-compresses it →
+   `studio/static/studio/models/studio.glb` (~1.2 MB, ~440 KB gzipped) and
+   `studio-light.webp` (the lightmap, ~250 KB). These two are the only model
+   files the site loads.
+
+`scene.js` multiplies the lightmap in (its strength travels in the `studio`
+node's extras). The two wall spots, the warm fill, the desk light and the exit
+light stay realtime and are left out of the bake. `--stills` also renders
+`build/render-{hero,wall,team}.png`. Run `python tools/studio-model/capture_screens.py`
+against the running site first, and the screens in the renders show the site's
+real screen content.
+
+Stage 1 and 3 run on the three.js / gltf-transform toolchain installed in
+`D:\GLB`: `tools/studio-model/node_modules` is a directory junction to
+`D:\GLB\node_modules`. On another machine, run
+`npm i three@0.185 @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp`
 in that folder instead. Node names are the contract with `scene.js` (screens,
-desks, kiosk, door), so keep them when editing.
+desks, kiosk, door, `cradle_l` / `cradle_r` which it swings), so keep them when
+editing. Blender's generated names (`Mesh_12`) are blanked on export so
+unnamed meshes still merge.
 
 ## AI guide
 

@@ -1,12 +1,22 @@
-// node tools/studio-model/export.js [out.glb]
-// Builds the studio, desk props included, and writes it, optimised, to
-// studio/static/studio/models/studio.glb — the only model file the site loads.
+// node tools/studio-model/export.js
+// Three stages, one command:
+//   1. three.js builds the studio (studioModel.js + props) → build/studio-raw.glb
+//   2. Blender (blender/studio.py) bevels it, lights it, bakes a Cycles lightmap
+//      → build/studio-lit.glb + build/lightmap.png (+ build/studio.blend to open)
+//   3. gltf-transform merges, quantises and meshopt-compresses it →
+//      studio/static/studio/models/studio.glb (the only model the site loads)
+//      and studio-light.webp (its lightmap).
+// Blender comes from $BLENDER, else `blender` on PATH. Extra arguments go to
+// studio.py (e.g. `-- --samples 64` for a quick bake, `--stills` for renders).
 // Runs on the three.js + gltf-transform toolchain in D:\GLB (node_modules here
 // is a junction to D:\GLB\node_modules — see README "3D model").
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, join, prune, quantize, weld } from '@gltf-transform/functions';
+import { dedup, join, meshopt, prune, weld } from '@gltf-transform/functions';
+import { MeshoptEncoder } from 'meshoptimizer';
+import sharp from 'sharp';
+import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -22,19 +32,36 @@ globalThis.FileReader = class {
 };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const out = path.resolve(process.argv[2] || path.join(here, '../../studio/static/studio/models/studio.glb'));
+const build = path.join(here, 'build');
+const site = path.join(here, '../../studio/static/studio/models');
+fs.mkdirSync(build, { recursive: true });
 
-const model = new StudioModel();
-const raw = await new GLTFExporter().parseAsync(model.group, { binary: true });
+// 1. three.js
+const raw = await new GLTFExporter().parseAsync(new StudioModel().group, { binary: true });
+fs.writeFileSync(path.join(build, 'studio-raw.glb'), Buffer.from(raw));
 
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
-const doc = await io.readBinary(new Uint8Array(raw));
+// 2. Blender
+execFileSync(process.env.BLENDER || 'blender', [
+  '-b', '--factory-startup', '--python-exit-code', '1', '-P', path.join(here, 'blender/studio.py'),
+  '--', build, ...process.argv.slice(2),
+], { stdio: 'inherit' });
+
+// 3. web
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+const doc = await io.read(path.join(build, 'studio-lit.glb'));
+// Blender names every object; blank the generated names (Mesh_12, Node_7.001)
+// so join can merge those meshes again. Real names are the site's contract.
+for (const n of [...doc.getRoot().listNodes(), ...doc.getRoot().listMeshes()]) {
+  if (/^(Mesh|Node)_\d+(\.\d+)?$/.test(n.getName())) n.setName('');
+}
 // join merges unnamed sibling meshes per material (fewer draw calls); named
 // nodes stay separate because the site animates or textures them. No flatten:
 // the site rotates groups and reads desk transforms. keepAttributes: there are
-// no textures in the file, so prune would otherwise strip the screens' UVs.
-await doc.transform(dedup(), join({ keepNamed: true }), weld(), quantize(), prune({ keepAttributes: true }));
+// no textures in the file, so prune would otherwise strip the screen and
+// lightmap UVs.
+await doc.transform(dedup(), join({ keepNamed: true }), weld(), prune({ keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
 const glb = await io.writeBinary(doc);
-fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, glb);
-console.log(`wrote ${path.relative(process.cwd(), out)} (${(glb.byteLength / 1024).toFixed(0)} KB, ${doc.getRoot().listMeshes().length} meshes)`);
+fs.writeFileSync(path.join(site, 'studio.glb'), glb);
+const webp = await sharp(path.join(build, 'lightmap.png')).webp({ quality: 92, smartSubsample: true }).toBuffer();
+fs.writeFileSync(path.join(site, 'studio-light.webp'), webp);
+console.log(`wrote studio.glb (${(glb.byteLength / 1024).toFixed(0)} KB, ${doc.getRoot().listMeshes().length} meshes), studio-light.webp (${(webp.byteLength / 1024).toFixed(0)} KB)`);

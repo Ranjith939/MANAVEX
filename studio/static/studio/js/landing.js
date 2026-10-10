@@ -17,6 +17,7 @@ if (root.classList.contains('has-3d')) {
     .then(({ startStudio }) => startStudio({
       canvas: document.getElementById('studio-canvas'),
       modelUrl: document.body.dataset.model,
+      lightmapUrl: document.body.dataset.lightmap,
       data,
       tier: root.dataset.tier,
       onProgress: (p) => bar?.style.setProperty('--progress', p.toFixed(2)),

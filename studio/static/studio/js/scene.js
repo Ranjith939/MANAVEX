@@ -7,6 +7,7 @@
 // reversible, predictable, and never hijacked.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { makeScreen } from 'studio/screens';
 
@@ -24,7 +25,7 @@ const SCREEN_SIZE = {
   frame: [0.16, 0.21],
 };
 
-export async function startStudio({ canvas, modelUrl, data, onProgress, tier }) {
+export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgress, tier }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high', powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier === 'high' ? 1.5 : 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -40,16 +41,33 @@ export async function startStudio({ canvas, modelUrl, data, onProgress, tier }) 
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 60);
 
-  const gltf = await new GLTFLoader().loadAsync(modelUrl, (e) => {
-    if (e.total) onProgress?.(e.loaded / e.total);
-  });
+  const [gltf, lightMap] = await Promise.all([
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl, (e) => {
+      if (e.total) onProgress?.(e.loaded / e.total);
+    }),
+    new THREE.TextureLoader().loadAsync(lightmapUrl),
+  ]);
   const root = gltf.scene;
   scene.add(root);
   root.updateMatrixWorld(true);
   const node = (name) => root.getObjectByName(name);
 
   // ---------------------------------------------------------------- lights
-  scene.add(new THREE.HemisphereLight(0x9fb4cc, 0x1a140e, 0.5));
+  // Most of the room's light (ambient with occlusion, ceiling panels, desk
+  // lamps, screen glow, soft shadows) is baked in Blender Cycles into one
+  // lightmap, stored in UV0 of every lit mesh (tools/studio-model/blender/
+  // studio.py). Realtime: the wall spots and fill (for their highlights; they
+  // are left out of the bake), and the desk and exit lights, which move.
+  lightMap.flipY = false;
+  lightMap.colorSpace = THREE.SRGBColorSpace;
+  lightMap.channel = 0;
+  lightMap.anisotropy = 4;
+  const lightMapIntensity = node('studio')?.userData.lightmapIntensity ?? Math.PI;
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry.attributes.uv || !o.material.isMeshStandardMaterial) return;
+    o.material.lightMap = lightMap;
+    o.material.lightMapIntensity = lightMapIntensity;
+  });
   // Few dynamic lights on purpose: every lit pixel loops over all of them.
   [-3.3, 3.3].forEach((x) => {
     const s = new THREE.SpotLight(0xdfe8ff, 34, 13, 0.85, 0.75, 1.6);
@@ -119,7 +137,7 @@ export async function startStudio({ canvas, modelUrl, data, onProgress, tier }) 
   const deskLight = new THREE.PointLight(0xffd9a0, 0, 3.4, 1.4);
   scene.add(deskLight);
   const kiosk = node('ai_kiosk');
-  const exitLight = new THREE.PointLight(0xfff1dc, 4, 9, 1.4);
+  const exitLight = new THREE.PointLight(0xfff1dc, 0, 9, 1.4);
   exitLight.position.set(6.9, 1.8, 3.25);
   scene.add(exitLight);
   const exitGlow = node('exit_glow');
@@ -244,7 +262,7 @@ export async function startStudio({ canvas, modelUrl, data, onProgress, tier }) 
 
     // Room brightens toward the exit.
     renderer.toneMappingExposure = 1.12 + cur.light * 0.5;
-    exitLight.intensity = 4 + cur.light * 26;
+    exitLight.intensity = cur.light * 26; // its resting glow is in the lightmap
     if (exitGlow) exitGlow.scale.setScalar(1 + cur.light * 0.02);
 
     // Desk reveal: the approached desk's lamp and accent light come up.

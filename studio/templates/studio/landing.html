@@ -38,6 +38,7 @@
   "imports": {
     "three": "{% static 'studio/vendor/three/three.module.min.js' %}",
     "three/addons/loaders/GLTFLoader.js": "{% static 'studio/vendor/three/addons/loaders/GLTFLoader.js' %}",
+    "three/addons/libs/meshopt_decoder.module.js": "{% static 'studio/vendor/three/addons/libs/meshopt_decoder.module.js' %}",
     "three/addons/environments/RoomEnvironment.js": "{% static 'studio/vendor/three/addons/environments/RoomEnvironment.js' %}",
     "studio/screens": "{% static 'studio/js/screens.js' %}",
     "studio/scene": "{% static 'studio/js/scene.js' %}",
@@ -49,7 +50,7 @@
 {% if vercel_analytics %}<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>{% endif %}
 </head>
-<body data-model="{% static 'studio/models/studio.glb' %}">
+<body data-model="{% static 'studio/models/studio.glb' %}" data-lightmap="{% static 'studio/models/studio-light.webp' %}">
 <a class="skip" href="#projects">Skip to projects</a>
 
 <canvas id="studio-canvas" aria-hidden="true"></canvas>
