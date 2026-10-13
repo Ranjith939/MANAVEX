@@ -8,3 +8,4 @@ Dockerfile
 .dockerignore
 **/__pycache__
 .claude
+scrollmation
