@@ -106,14 +106,24 @@
     <span class="cam" data-cam="screen:{{ forloop.counter0 }}" data-dim="1" aria-hidden="true"></span>
 
     <header class="case__intro">
-      <p class="eyebrow">Monitor {{ forloop.counter|stringformat:"02d" }} · {{ p.category }}{% if p.context %} · {{ p.context }}{% endif %}</p>
+      <p class="eyebrow">Monitor {{ forloop.counter|stringformat:"02d" }}{% if p.category %} · {{ p.category }}{% endif %}{% if p.context %} · {{ p.context }}{% endif %}</p>
       <h2 id="project-{{ p.slug }}-title">{{ p.name }}</h2>
-      <p class="case__tagline">{{ p.tagline }}</p>
-      <canvas class="fallback-screen" data-visual="{{ p.visual }}" data-accent="{{ p.accent }}" width="640" height="360" role="img" aria-label="Animated preview of {{ p.name }}"></canvas>
-      <ul class="chips" aria-label="Technology">{% for t in p.technologies|slice:":5" %}<li>{{ t }}</li>{% endfor %}</ul>
+      {% if p.tagline %}<p class="case__tagline">{{ p.tagline }}</p>{% endif %}
+      {% if p.visual %}<canvas class="fallback-screen" data-visual="{{ p.visual }}" data-accent="{{ p.accent }}" width="640" height="360" role="img" aria-label="Animated preview of {{ p.name }}"></canvas>
+      {% else %}<img class="fallback-screen" src="{% static p.tour.screen %}" alt="{{ p.name }}'s home page" width="1280" height="720">{% endif %}
+      {% if p.technologies %}<ul class="chips" aria-label="Technology">{% for t in p.technologies|slice:":5" %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
     </header>
 
-    {% if p.tour %}
+    {% if p.tour.live %}
+    <!-- Inside the monitor: the real site, live. Its ?embed mode shows only its
+         story with no text, and our scroll drives its scroll (landing.js). -->
+    <section class="tour tour--live" aria-label="Inside {{ p.name }}">
+      <div class="tour__stage">
+        <iframe class="tour__site" src="{{ p.tour.live }}" scrolling="no" title="{{ p.name }}, live" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
+        <a class="btn btn--primary tour__link" href="{{ p.tour.url }}" target="_blank" rel="noopener">Visit {{ p.tour.url|cut:"https://"|cut:"/" }} <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+      </div>
+    </section>
+    {% elif p.tour %}
     <!-- Inside the monitor: frames of the real site roll past on a tilted strip
          while the step text beside them follows the frame in the middle. -->
     <section class="tour" aria-label="Inside {{ p.name }}">

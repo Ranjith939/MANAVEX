@@ -210,6 +210,19 @@ main, .foot { position: relative; z-index: 2; }
   .tour.is-live .tour__stage { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); align-items: start; padding-top: 88px; gap: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .tour.is-live .tour__strip { --tilt: 0deg; } }
+/* Live tour: the real site fills the screen with its edges dissolving into the
+   dark room; the link shows once its story is through. */
+.tour--live .tour__stage { display: grid; gap: 1.5em; justify-items: center; }
+.tour__site { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #05070a; }
+.tour.tour--live.is-live .tour__stage { grid-template-columns: 1fr; grid-template-rows: 1fr; align-items: end; padding-block: 0 6vh; }
+.tour--live.is-live .tour__site {
+  position: absolute; inset: 0; height: 100%; aspect-ratio: auto; background: none; pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 16%, #000 80%, transparent), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 80%, transparent), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-composite: intersect; -webkit-mask-composite: source-in;
+}
+.tour--live.is-live .tour__link { position: relative; opacity: 0; pointer-events: none; transition: opacity 0.5s; }
+.tour--live.is-live .tour__link[data-on], .tour--live.is-live .tour__link:focus-visible { opacity: 1; pointer-events: auto; }
 
 .case__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 10vh 14vh; }
 .case .btn--primary { background: var(--accent); border-color: var(--accent); color: #0b0c0e; }

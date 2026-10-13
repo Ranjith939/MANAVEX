@@ -63,7 +63,33 @@ function startFallbackScreens() {
 // ---------------------------------------------------- monitor tour
 // While the tour's sticky stage is pinned, scroll progress rolls the strip so
 // one frame at a time sits in the middle, and that frame's step text shows.
-for (const tour of document.querySelectorAll('.tour')) {
+const clamp = (v) => Math.min(1, Math.max(0, v));
+// How far through its pinned stretch a tour is (0..1); also fades the room (--in).
+function tourProgress(tour) {
+  const r = tour.getBoundingClientRect();
+  tour.style.setProperty('--in', Math.min(clamp(1 - r.top / innerHeight), clamp(r.bottom / innerHeight)).toFixed(3));
+  return clamp(-r.top / (r.height - innerHeight));
+}
+
+// A live tour frames the site itself; its ?embed mode scrolls its story to the
+// progress we post, and the link shows at the end.
+for (const tour of document.querySelectorAll('.tour--live')) {
+  const site = tour.querySelector('.tour__site');
+  const link = tour.querySelector('.tour__link');
+  const origin = new URL(site.src).origin;
+  tour.classList.add('is-live');
+  const update = () => {
+    const p = tourProgress(tour);
+    site.contentWindow?.postMessage({ manavex: p }, origin);
+    link.toggleAttribute('data-on', p > 0.85);
+  };
+  update();
+  site.addEventListener('load', update);
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+}
+
+for (const tour of document.querySelectorAll('.tour:not(.tour--live)')) {
   const strip = tour.querySelector('.tour__strip');
   const frames = [...strip.children];
   const steps = [...tour.querySelectorAll('.tour__steps > li')];
@@ -71,10 +97,7 @@ for (const tour of document.querySelectorAll('.tour')) {
   let on = -1;
   tour.classList.add('is-live');
   const update = () => {
-    const r = tour.getBoundingClientRect();
-    const clamp = (v) => Math.min(1, Math.max(0, v));
-    const p = clamp(-r.top / (r.height - innerHeight));
-    tour.style.setProperty('--in', Math.min(clamp(1 - r.top / innerHeight), clamp(r.bottom / innerHeight)).toFixed(3));
+    const p = tourProgress(tour);
     // Each frame dwells in the middle for part of its share of the scroll.
     const s = p * (frames.length - 1);
     const k = Math.max(0, Math.min(Math.floor(s), frames.length - 2));

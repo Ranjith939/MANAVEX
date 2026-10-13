@@ -121,8 +121,8 @@ def answer(question, history=()):
 
 _PROJECT_ALIASES = {
     "cropdesk": ["cropdesk", "crop desk"],
+    "ateon-labs": ["ateon", "ateon labs"],
     "nest": ["nest"],
-    "seed": ["seed", "rover"],
     "housemax": ["housemax", "house max", "interior"],
     "the-dot-project": ["dot project", "thedotproject", "the dot", "dot"],
     "aqua-nest": ["aqua nest", "aquanest", "aquaculture", "aqua"],
@@ -146,6 +146,8 @@ def _project_text(p, who=False):
         names = "; ".join(f"{m['name']} — {m['contribution']}" for m in p["team"])
         return f"{p['name']}: {names} The project records do not list other contributors."
     link = f" Explore it: {p['link']}" if p["link"] else ""
+    if not p["what"]:  # name-only entries
+        return f"{p['name']}.{link}"
     return f"{p['name']} — {p['tagline']}. {p['what']} Built with {', '.join(p['technologies'])}.{link}"
 
 
@@ -212,5 +214,5 @@ def local_answer(question):
         services = ", ".join(s["name"] for s in content.SERVICES)
         return f"{content.COMPANY['about']} Services: {services}."
     if re.search(r"project|portfolio|work", q):
-        return "Our project wall: " + "; ".join(f"{p['name']} — {p['tagline']}" for p in content.PROJECTS) + "."
+        return "Our project wall: " + "; ".join(f"{p['name']} — {p['tagline']}" if p["tagline"] else p["name"] for p in content.PROJECTS) + "."
     return UNKNOWN

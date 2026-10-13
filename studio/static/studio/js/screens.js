@@ -179,52 +179,6 @@ const PROJECT = {
     label(c, 'PHYSICAL DOMAINS', W * 0.665, H * 0.79, 16 * s);
   },
 
-  seed(c, W, H, t, a) {
-    backdrop(c, W, H, a);
-    topbar(c, W, H, a, 'SEED · cycle', 'AUTONOMOUS');
-    const s = H / 576;
-    const rows = 5, top = 90 * s, rh = (H - 130 * s) / rows;
-    for (let r = 0; r < rows; r++) {
-      const y = top + r * rh + rh / 2;
-      c.fillStyle = 'rgba(120,90,50,0.18)';
-      c.fillRect(40 * s, y - rh * 0.32, W - 80 * s, rh * 0.64);
-      for (let p = 0; p < 18; p++) {
-        const x = 60 * s + p * ((W - 120 * s) / 17);
-        const sick = rand(r * 31 + p) > 0.82;
-        c.fillStyle = sick ? '#d9a441' : '#4f9a5a';
-        c.beginPath(); c.arc(x, y, 9 * s, 0, TAU); c.fill();
-      }
-    }
-    // Rover snakes through the rows and pauses at checkpoints.
-    const cycle = 26, u = (t % cycle) / cycle;
-    const row = Math.min(rows - 1, Math.floor(u * rows));
-    const ru = (u * rows) % 1;
-    const stops = 6, seg = ru * stops, k = Math.floor(seg), local = seg - k;
-    const move = ease(clamp((local - 0.45) / 0.55));
-    const prog = (k + move) / stops;
-    const dir = row % 2 === 0 ? prog : 1 - prog;
-    const x = 60 * s + dir * (W - 120 * s);
-    const y = top + row * rh + rh / 2;
-    const scanning = local < 0.45;
-    if (scanning) {
-      c.strokeStyle = rgba(a, 0.9); c.lineWidth = 2 * s;
-      c.beginPath(); c.arc(x, y, (20 + 30 * (local / 0.45)) * s, 0, TAU); c.stroke();
-      const plant = Math.round(dir * 17);
-      if (rand(row * 31 + plant) > 0.82 || rand(row * 31 + plant + 1) > 0.82) {
-        for (let i = 0; i < 14; i++) {
-          const ang = rand(i + k) * TAU, d = rand(i * 3 + k) * 30 * s * (local / 0.45);
-          c.fillStyle = 'rgba(140,220,255,0.8)';
-          c.fillRect(x + Math.cos(ang) * d, y + Math.sin(ang) * d, 3 * s, 3 * s);
-        }
-        label(c, 'SPRAY', x - 22 * s, y - 34 * s, 13 * s, '#8cdcff');
-      } else {
-        label(c, 'SKIP', x - 16 * s, y - 34 * s, 13 * s);
-      }
-    }
-    roundRect(c, x - 18 * s, y - 12 * s, 36 * s, 24 * s, 5 * s);
-    c.fillStyle = a; c.fill();
-  },
-
   housemax(c, W, H, t, a) {
     backdrop(c, W, H, a);
     topbar(c, W, H, a, 'HOUSEMAX · layout', 'AI DESIGN');

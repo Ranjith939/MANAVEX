@@ -22,8 +22,10 @@ class LandingTests(TestCase):
         for p in content.PROJECTS:
             self.assertIn(p["name"], html)
             if "tour" in p:
-                for s in p["tour"]["steps"]:
+                for s in p["tour"].get("steps", []):
                     self.assertIn(s["text"], html)
+                if "live" in p["tour"]:
+                    self.assertIn(f'src="{p["tour"]["live"]}"', html)
                 self.assertIn(f'href="{p["tour"]["url"]}"', html)
             else:
                 self.assertIn(p["problem"].split(",")[0][:30], html)
