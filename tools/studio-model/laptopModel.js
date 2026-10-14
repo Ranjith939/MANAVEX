@@ -34,7 +34,9 @@ function wallpaper(u, v) {
   return warm.lerp(c(0xf4e6e6), Math.max(0, 1 + d / 0.03) * 0.6);
 }
 
-export function buildLaptop({ open = 0.3 } = {}) {
+// screenName: name the screen and keep its UVs, so the site can put a picture on
+// it at runtime (the wallpaper then only shows in the raw model).
+export function buildLaptop({ open = 0.3, screenName = '' } = {}) {
   const M = {
     gold: new THREE.MeshStandardMaterial({ name: 'mac_gold', color: 0xe4bf9f, roughness: 0.35, metalness: 0.75 }),
     pad: new THREE.MeshStandardMaterial({ name: 'mac_pad', color: 0xeccbb0, roughness: 0.22, metalness: 0.6 }),
@@ -99,9 +101,9 @@ export function buildLaptop({ open = 0.3 } = {}) {
   const col = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) wallpaper(pos.getX(i) / sw + 0.5, pos.getY(i) / sh + 0.5).toArray(col, i * 3);
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.deleteAttribute('uv');
-  add(geo, M.screen, [0, D - 0.006 - 0.009 - sh / 2, face + 0.0002], undefined, lid);
+  const screen = add(geo, M.screen, [0, D - 0.006 - 0.009 - sh / 2, face + 0.0002], undefined, lid);
+  screen.name = screenName;
 
-  lap.traverse((o) => o.isMesh && o.geometry.attributes.uv && o.geometry.deleteAttribute('uv'));
+  lap.traverse((o) => o.isMesh && !o.name && o.geometry.attributes.uv && o.geometry.deleteAttribute('uv'));
   return lap;
 }

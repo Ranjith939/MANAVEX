@@ -4,13 +4,18 @@
 // Units are metres. The visitor enters at +z and faces the project wall at z = -6.
 // Names matter: studio/static/studio/js/scene.js finds these nodes at runtime.
 //   proj_screen_0..5        wall monitors (canvas textures applied at runtime)
-//   desk_k / desk_screen_k  workstations 0..4 (Jaswant, Ranjith, sumant, Charith, Vignesh)
+//   desk_k / desk_screen_k  workstations 0..4 (Jaswant, Ranjith, sumant, Charith, Vignesh);
+//                           desk_0 holds tools/desk-model's desk.glb, with no screen/frame/lamp/led nodes
 //   desk_screen2_k          second screen (Charith, Vignesh)
 //   desk_frame_k            photo frame on each desk
 //   desk_lamp_k             desk lamp shade
 //   led_desk_k              under-desk strip, recoloured per person
+//   chair_k                 desk chair; the site rolls it back at that desk
 //   spin_k                  props the site rotates
 //   cradle_l / cradle_r     Newton's cradle end balls the site swings (Ranjith)
+//   board_screen            roadmap board beside the last desk (all projects)
+//   window_view             night city behind the right-wall windows
+//   laptop_screen           Jaswant's MacBook screen (screenshot applied at runtime)
 //   founder / founder_screen
 //   ai_kiosk / ai_screen / ai_ring
 //   exit_door / exit_glow
@@ -18,15 +23,18 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildCar } from './carModel.js';
-import { buildLaptop } from './laptopModel.js';
 import { buildKeyboard, buildMouse, buildMechKeyboard, buildClearMouse } from './peripheralsModel.js';
+import { buildIotKit } from './iotModel.js';
+import { buildLaptop } from './laptopModel.js';
 import { buildCupHolder } from './drinkModel.js';
 import { buildCradle } from './cradleModel.js';
 import { buildMotoFigurine } from './motoModel.js';
-import { buildIotKit } from './iotModel.js';
 
 export const ROOM = { w: 15, h: 4.2, back: -6, front: 9 };
 export const WALL_MONITORS = [-5.5, -3.3, -1.1, 1.1, 3.3, 5.5].map((x) => ({ x, y: 2.35, z: -5.86 }));
+// Windows in the right wall (x = ROOM.w / 2): z ranges, sill and head heights.
+export const WINDOWS = [[-4.8, -2.8], [-1.8, 0.2]];
+const SILL = 0.85, HEAD = 3.0;
 export const DESKS = [
   { x: -4.7, z: 1.9 },
   { x: -2.35, z: 1.15 },
@@ -47,6 +55,7 @@ export class StudioModel {
     this.#founder();
     this.#kiosk();
     this.#exit();
+    this.#windows();
     this.#dressing();
   }
 
@@ -121,7 +130,13 @@ export class StudioModel {
     this.#mat('pcb', 0x1f5c3a, { roughness: 0.5 });
     this.#mat('copper', 0xb87333, { roughness: 0.35, metalness: 0.9 });
     this.#mat('wood', 0x5a4632, { roughness: 0.7 });
-    this.#mat('plant', 0x2f5a35, { roughness: 0.85, flatShading: true });
+    this.#mat('plant', 0x2f5a35, { roughness: 0.6, side: THREE.DoubleSide });
+    this.#mat('plant_dark', 0x1f4128, { roughness: 0.6, side: THREE.DoubleSide });
+    this.#mat('soil', 0x1a1410, { roughness: 1 });
+    this.#mat('blind', 0xb3b1aa, { roughness: 0.5, metalness: 0.3 });
+    this.#mat('alu', 0x2a2d31, { roughness: 0.35, metalness: 0.7 });
+    this.#mat('skirting', 0x141619, { roughness: 0.5 });
+    this.#mat('red', 0x9c1d18, { roughness: 0.35 });
     this.#mat('pot', 0x2b2b2e, { roughness: 0.9 });
     this.#mat('mug', 0xc9c3b6, { roughness: 0.4 });
     this.#mat('sticky_a', 0xf2c94c, { roughness: 0.9 });
@@ -155,12 +170,21 @@ export class StudioModel {
     this.#box(w, 0.1, d, M.ceiling, g, [0, h + 0.05, cz]);
     this.#box(w, h, 0.2, M.wall, g, [0, h / 2, back - 0.1]);
     this.#box(0.2, h, d, M.wall, g, [-w / 2 - 0.1, h / 2, cz]);
-    // Right wall with a doorway at z ∈ [2.6, 3.9].
-    const dz0 = 2.6, dz1 = 3.9, dh = 2.5;
-    this.#box(0.2, h, dz0 - back, M.wall, g, [w / 2 + 0.1, h / 2, (back + dz0) / 2]);
-    this.#box(0.2, h, front - dz1, M.wall, g, [w / 2 + 0.1, h / 2, (dz1 + front) / 2]);
-    this.#box(0.2, h - dh, dz1 - dz0, M.wall, g, [w / 2 + 0.1, dh + (h - dh) / 2, (dz0 + dz1) / 2]);
+    // Right wall, built around its openings: the windows ([z0, z1], sill, head) and the doorway.
+    const seg = (z0, z1, y0, y1) => this.#box(0.2, y1 - y0, z1 - z0, M.wall, g, [w / 2 + 0.1, (y0 + y1) / 2, (z0 + z1) / 2]);
+    let z = back;
+    for (const [a, b, y0, y1] of [...WINDOWS.map(([a, b]) => [a, b, SILL, HEAD]), [2.6, 3.9, 0, 2.5]]) {
+      seg(z, a, 0, h);
+      if (y0 > 0) seg(a, b, 0, y0);
+      seg(a, b, y1, h);
+      z = b;
+    }
+    seg(z, front, 0, h);
     this.#box(w, h, 0.2, M.wall, g, [0, h / 2, front + 0.1]);
+
+    // Skirting on the walls without an LED strip (front, and right around the doorway).
+    this.#box(w, 0.09, 0.015, M.skirting, g, [0, 0.045, front - 0.008]);
+    [[back + 0.12, 2.6], [3.9, front]].forEach(([a, b]) => this.#box(0.015, 0.09, b - a, M.skirting, g, [w / 2 - 0.008, 0.045, (a + b) / 2]));
 
     // Feature panel and vertical slats behind the monitor row.
     this.#box(13.4, 2.3, 0.04, M.wall_feature, g, [0, 2.35, back + 0.02]);
@@ -208,6 +232,12 @@ export class StudioModel {
     // Turn a little toward the wall's centre, mission-control style.
     g.rotation.y = Math.atan2(x, z + 9) * 0.9;
     this.group.add(g);
+    // Jaswant's desk, monitors and props are the photo-built tools/desk-model/build/desk.glb,
+    // which blender/studio.py imports into this group; the chair and #jaswant's props are built here.
+    if (k === 0) {
+      this.#chair(g, k);
+      return this.#jaswant(g);
+    }
 
     const top = 0.75;
     const W = k === 1 ? 1.9 : 1.6;
@@ -229,18 +259,17 @@ export class StudioModel {
     this.#rbox(0.22, 0.012, 0.16, 0.004, M.metal, g, [0, top + 0.006, -0.26]);
     this.#monitor(g, mw, mh, [0, my, -0.24], [-0.06, 0, 0], `desk_screen_${k}`);
 
-    // Jaswant's and Ranjith's keyboards and mice are modelled from photos (see #jaswant, #ranjith).
+    // Ranjith's keyboard and mouse are modelled from photos (see #ranjith).
     if (k > 1) {
       this.#rbox(0.44, 0.018, 0.14, 0.005, M.plastic_dark, g, [0, top + 0.009, 0.12]);
       this.#rbox(0.06, 0.02, 0.1, 0.01, M.plastic_dark, g, [0.34, top + 0.01, 0.13]);
     }
     this.#chair(g, k);
 
-    // Photo frame, angled toward the chair (right of the monitor for Jaswant, left otherwise).
-    const [fx, fz, fy] = k === 0 ? [0.46, -0.2, -0.35] : [-W / 2 + 0.2, -0.12, 0.35];
+    // Photo frame, left of the monitor, angled toward the chair.
     const fr = new THREE.Group();
-    fr.position.set(fx, top + 0.13, fz);
-    fr.rotation.set(-0.25, fy, 0);
+    fr.position.set(-W / 2 + 0.2, top + 0.13, -0.12);
+    fr.rotation.set(-0.25, 0.35, 0);
     g.add(fr);
     this.#box(0.2, 0.26, 0.015, M.frame_wood, fr, [0, 0, 0]);
     this.#mesh(new THREE.PlaneGeometry(0.16, 0.21), M.screen, fr, [0, 0.002, 0.009], undefined, `desk_frame_${k}`);
@@ -252,12 +281,13 @@ export class StudioModel {
     this.#cyl(0.03, 0.08, 0.09, M.desk_frame, g, [lx, top + 0.44, -0.18], [0.5, 0, 0]);
     this.#mesh(new THREE.CircleGeometry(0.075, 24), M.lamp_glow, g, [lx, top + 0.415, -0.15], [Math.PI / 2 + 0.5, 0, 0], `desk_lamp_${k}`);
 
-    [this.#jaswant, this.#ranjith, this.#sumant, this.#charith, this.#vignesh][k].call(this, g, top, W);
+    [null, this.#ranjith, this.#sumant, this.#charith, this.#vignesh][k].call(this, g, top, W);
   }
 
   #chair(parent, k) {
     const M = this.mats;
     const c = new THREE.Group();
+    c.name = `chair_${k}`; // scene.js rolls it back while the camera is at this desk
     c.position.set(0.05, 0, 0.78);
     c.rotation.y = Math.PI + (k - 2) * 0.12;
     parent.add(c);
@@ -278,37 +308,21 @@ export class StudioModel {
   }
 
   // ---------------------------------------------------- per-person dressing
-  // Jaswant — CEO / product & engineering: laptop, notebook, a BMW M4 GT3
-  // die-cast and an IoT prototyping kit.
-  #jaswant(g, top) {
-    const M = this.mats;
-    const lp = buildLaptop(); // gold MacBook Air
-    lp.position.set(-0.52, top, -0.19);
-    lp.rotation.y = 0.25;
-    g.add(lp);
-    this.#box(0.22, 0.012, 0.28, M.paper, g, [0.42, top + 0.006, 0.05], [0, -0.2, 0]);
-    this.#cyl(0.04, 0.035, 0.1, M.mug, g, [0.62, top + 0.05, -0.15]);
-
-    // ~0.2 m long, front-right corner, nose toward the chair so the desk camera gets the photo's 3/4 view.
-    const kb = buildKeyboard(); // white 68-key, RGB underglow
-    kb.position.set(0, top, 0.12);
-    g.add(kb);
-    const mouse = buildMouse();
-    mouse.position.set(0.225, top, 0.13);
-    mouse.rotation.y = -0.1;
-    g.add(mouse);
-
-    const car = buildCar();
-    car.scale.setScalar(1 / 24);
-    car.position.set(0.62, top, 0.28);
-    car.rotation.y = Math.PI + 0.5;
-    g.add(car);
-
-    // IoT kit on its mat in front of the keyboard, 1.2x so the parts read from the desk camera.
-    const iot = buildIotKit();
-    iot.scale.setScalar(1.2);
-    iot.position.set(0.06, top, 0.295);
-    g.add(iot);
+  // Jaswant — the studio's own gold MacBook Air, white keyboard, mouse and IoT kit,
+  // scattered over desk.glb's free spots (its local frame: desk top at 0.753, chair toward +z).
+  #jaswant(g) {
+    const top = 0.753;
+    const place = (o, x, z, yaw, scale = 1) => {
+      o.position.set(x, top, z);
+      o.rotation.y = yaw;
+      o.scale.setScalar(scale);
+      g.add(o);
+    };
+    place(buildLaptop({ screenName: 'laptop_screen' }), 0.04, 0.12, -0.21); // centre front, where the photo's laptop sat
+    place(buildIotKit(), -0.45, 0.225, 0.08, 0.9); // front left, by the wallet
+    place(buildKeyboard(), 0.43, 0.14, -0.22); // angled, right of the laptop
+    place(buildMouse(), 0.665, 0.19, -0.4);
+    place(buildCar(), 0.8, 0.28, Math.PI + 0.5, 1 / 24); // where the photo's blue toy car sat
   }
 
   // Ranjith — CTO, full-stack, 3D: ultrawide, a Newton's cradle, sketches, a desktop printer,
@@ -424,14 +438,8 @@ export class StudioModel {
       this.#box(0.035, 0.03, 0.5, M.desk_frame, b, [s * 0.95, 0.02, 0]);
     });
     this.#box(1.05, 0.75, 0.025, M.board, b, [0, 1.3, 0]);
-    const notes = ['sticky_a', 'sticky_b', 'sticky_c', 'sticky_d'];
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 5; col++) {
-        if ((row * 7 + col * 3) % 4 === 0) continue;
-        this.#box(0.11, 0.09, 0.004, M[notes[(row + col) % 4]], b, [-0.4 + col * 0.2, 1.52 - row * 0.22, 0.015]);
-      }
-      this.#box(0.98, 0.004, 0.002, M.desk_frame, b, [0, 1.42 - row * 0.22, 0.014]);
-    }
+    // The site draws every project onto this face as sticky notes (screens.js "board").
+    this.#screen(1.0, 0.7, b, [0, 1.3, 0.02], undefined, 'board_screen'); // in front of the posts
   }
 
   // ---------------------------------------------------------------- founder
@@ -484,6 +492,59 @@ export class StudioModel {
     this.#mesh(new THREE.PlaneGeometry(1.6, 1.3), M.exit_light, g, [-0.9, 0.003, 0], [-Math.PI / 2, 0, 0], 'exit_spill');
   }
 
+  // ---------------------------------------------------------------- windows
+  // Aluminium frames lining the wall openings, half-lowered venetian blinds, and
+  // the night city outside (window_view: the site draws it; it glows in the bake,
+  // so cool light falls through the slats).
+  #windows() {
+    const M = this.mats;
+    const g = new THREE.Group();
+    g.name = 'windows';
+    this.group.add(g);
+    const x = ROOM.w / 2 + 0.1; // wall centre line
+    WINDOWS.forEach(([a, b]) => {
+      const zc = (a + b) / 2, span = b - a, hgt = HEAD - SILL, yc = (SILL + HEAD) / 2;
+      [a + 0.03, b - 0.03].forEach((zz) => this.#box(0.2, hgt, 0.06, M.alu, g, [x, yc, zz]));
+      [SILL + 0.03, HEAD - 0.03, 2.25].forEach((y) => this.#box(0.2, 0.06, span, M.alu, g, [x, y, zc]));
+      this.#box(0.08, hgt, 0.05, M.alu, g, [x, yc, zc]); // mullion
+      this.#box(0.28, 0.03, span + 0.1, M.wood, g, [x - 0.13, SILL - 0.015, zc]); // sill board
+      // Blinds lowered to 1.55 m, slats tilted half open.
+      this.#box(0.06, 0.05, span, M.alu, g, [x - 0.17, HEAD - 0.03, zc]);
+      for (let y = HEAD - 0.08; y > 1.55; y -= 0.045) this.#box(0.05, 0.003, span - 0.04, M.blind, g, [x - 0.17, y, zc], [0, 0, 0.6]);
+      this.#box(0.06, 0.012, span - 0.04, M.alu, g, [x - 0.17, 1.53, zc]);
+    });
+    const span = [WINDOWS[0][0] - 4, WINDOWS.at(-1)[1] + 2.2]; // wide enough for oblique views
+    this.#screen(span[1] - span[0], 7, g, [x + 2, 2.2, (span[0] + span[1]) / 2], [0, -Math.PI / 2, 0], 'window_view');
+  }
+
+  // A leafy floor plant: lance leaves arching out of the pot, seeded so no two match.
+  #plant(x, z, seed) {
+    const M = this.mats;
+    const p = new THREE.Group();
+    p.position.set(x, 0, z);
+    this.group.add(p);
+    this.#cyl(0.24, 0.19, 0.5, M.pot, p, [0, 0.25, 0]);
+    this.#cyl(0.22, 0.22, 0.02, M.soil, p, [0, 0.49, 0]);
+    const leaf = new THREE.SphereGeometry(1, 12, 6);
+    const n = 40;
+    for (let i = 0; i < n; i++) {
+      const r = (k) => { const v = Math.sin((seed * 31 + i * 7 + k) * 12.9898) * 43758.5453; return v - Math.floor(v); };
+      const stem = new THREE.Group();
+      stem.position.set(0, 0.5, 0);
+      stem.rotation.y = i * 2.39996 + r(1) * 0.4; // golden angle
+      p.add(stem);
+      const len = 0.2 + r(2) * 0.22;
+      const tilt = 0.2 + (i / n) * 1.1 + r(3) * 0.25; // inner leaves upright, outer ones arching out
+      const rise = 0.15 + r(5) * 0.45; // leaves sprout up the stems, not all from the soil
+      const m = this.#mesh(leaf, i % 3 ? M.plant : M.plant_dark, stem, [0, rise + Math.cos(tilt) * len, Math.sin(tilt) * len], [tilt, 0, (r(6) - 0.5) * 0.6]);
+      m.scale.set(0.09 + r(4) * 0.06, len, 0.012);
+    }
+    for (let j = 0; j < 5; j++) { // stems the upper leaves grow from
+      const a = j * 1.26 + seed;
+      this.#cyl(0.008, 0.013, 0.6, M.plant_dark, p, [Math.cos(a) * 0.04, 0.78, Math.sin(a) * 0.04], [Math.sin(a) * 0.12, 0, Math.cos(a) * 0.12], '', 8);
+    }
+  }
+
   // -------------------------------------------------------------- dressing
   #dressing() {
     const M = this.mats;
@@ -503,11 +564,44 @@ export class StudioModel {
     this.#box(0.03, 2.1, 0.3, M.desk_frame, s, [-1.1, 1.05, 0]);
     this.#box(0.03, 2.1, 0.3, M.desk_frame, s, [1.1, 1.05, 0]);
 
-    [[-6.6, -5.3], [6.6, -5.3], [-6.6, 7.8], [6.4, 7.6]].forEach(([x, z]) => {
-      this.#cyl(0.24, 0.2, 0.5, M.pot, this.group, [x, 0.25, z]);
-      this.#mesh(new THREE.IcosahedronGeometry(0.42, 1), M.plant, this.group, [x, 0.95, z], [0.3, x, 0]);
-      this.#mesh(new THREE.IcosahedronGeometry(0.3, 1), M.plant, this.group, [x + 0.12, 1.3, z - 0.05], [x, 0.5, 0]);
-    });
+    [[-6.6, -5.3], [6.6, -5.3], [-6.6, 7.8], [6.4, 7.6]].forEach(([x, z], i) => this.#plant(x, z, i + 1));
+
+    // The small things every real room has: an AC unit, sockets, a light switch,
+    // a fire extinguisher by the exit and a wall clock.
+    const L = -ROOM.w / 2, R = ROOM.w / 2;
+    this.#rbox(0.22, 0.3, 1.0, 0.05, M.plastic_light, this.group, [L + 0.11, 3.45, -4.2]);
+    this.#box(0.02, 0.012, 0.85, M.plastic_dark, this.group, [L + 0.225, 3.33, -4.2]);
+    const plate = (pos, rotY) => {
+      const s = new THREE.Group();
+      s.position.set(...pos);
+      s.rotation.y = rotY;
+      this.group.add(s);
+      this.#rbox(0.085, 0.085, 0.01, 0.003, M.plastic_light, s, [0, 0, 0]);
+      this.#box(0.05, 0.05, 0.004, M.paper, s, [0, 0, 0.006]);
+    };
+    [-2.5, 3.6].forEach((z) => plate([L + 0.005, 0.3, z], Math.PI / 2));
+    plate([R - 0.005, 0.3, 1.0], -Math.PI / 2);
+    plate([R - 0.005, 1.15, 2.4], -Math.PI / 2); // light switch by the door
+    const ext = new THREE.Group();
+    ext.position.set(R - 0.14, 0, 4.25);
+    this.group.add(ext);
+    this.#box(0.02, 0.1, 0.06, M.desk_frame, ext, [0.12, 0.75, 0]);
+    this.#cyl(0.07, 0.07, 0.5, M.red, ext, [0, 0.55, 0], undefined, '', 24);
+    this.#mesh(new THREE.SphereGeometry(0.07, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.red, ext, [0, 0.8, 0]);
+    this.#cyl(0.02, 0.025, 0.08, M.desk_frame, ext, [0, 0.89, 0]);
+    this.#box(0.12, 0.015, 0.025, M.desk_frame, ext, [-0.04, 0.93, 0]);
+    const clock = new THREE.Group();
+    clock.position.set(L + 0.03, 2.75, 1.6);
+    clock.rotation.y = Math.PI / 2;
+    this.group.add(clock);
+    this.#cyl(0.18, 0.18, 0.04, M.desk_frame, clock, [0, 0, 0], [Math.PI / 2, 0, 0], '', 48);
+    this.#cyl(0.165, 0.165, 0.01, M.paper, clock, [0, 0, 0.018], [Math.PI / 2, 0, 0], '', 48);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      this.#box(0.008, i % 3 ? 0.015 : 0.03, 0.004, M.plastic_dark, clock, [Math.sin(a) * 0.145, Math.cos(a) * 0.145, 0.025], [0, 0, -a]);
+    }
+    this.#box(0.01, 0.09, 0.004, M.plastic_dark, clock, [Math.sin(5.3) * 0.045, Math.cos(5.3) * 0.045, 0.027], [0, 0, -5.3]); // hour, ~10:10
+    this.#box(0.007, 0.13, 0.004, M.plastic_dark, clock, [Math.sin(1.05) * 0.065, Math.cos(1.05) * 0.065, 0.03], [0, 0, -1.05]);
 
     this.#rbox(1.8, 0.42, 0.55, 0.06, M.chair, this.group, [-4.2, 0.21, 7.9]);
     const wb = new THREE.Group();

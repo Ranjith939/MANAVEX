@@ -19,14 +19,15 @@ from .models import Inquiry
 class LandingTests(TestCase):
     def test_page_is_crawlable_without_webgl(self):
         html = unescape(self.client.get(reverse("studio:landing")).content.decode())
-        for p in content.PROJECTS:
+        for p in content.WALL:
             self.assertIn(p["name"], html)
             if "tour" in p:
                 for s in p["tour"].get("steps", []):
                     self.assertIn(s["text"], html)
                 if "live" in p["tour"]:
                     self.assertIn(f'src="{p["tour"]["live"]}"', html)
-                self.assertIn(f'href="{p["tour"]["url"]}"', html)
+                if p["tour"]["url"]:
+                    self.assertIn(f'href="{p["tour"]["url"]}"', html)
             else:
                 self.assertIn(p["problem"].split(",")[0][:30], html)
         for m in content.TEAM:
@@ -35,6 +36,10 @@ class LandingTests(TestCase):
         self.assertIn(content.FOUNDER["name"], html)
         self.assertIn('application/ld+json', html)
         self.assertIn("csrfmiddlewaretoken", html)
+
+    def test_roadmap_board_lists_every_project(self):
+        board = self.client.get(reverse("studio:landing")).context["scene_data"]["board"]
+        self.assertEqual([b["name"] for b in board], [p["name"] for p in content.PROJECTS])
 
     def test_structured_data_cannot_break_out_of_its_script_tag(self):
         html = self.client.get(reverse("studio:landing")).content.decode()
@@ -89,13 +94,13 @@ class LandingTests(TestCase):
     def test_every_cta_preselects_a_real_inquiry_kind(self):
         html = self.client.get(reverse("studio:landing")).content.decode()
         kinds = {k for k, _ in Inquiry.Kind.choices}
-        for item in content.PROJECTS + content.SERVICES:
+        for item in content.WALL + content.SERVICES:
             self.assertIn(item["kind"], kinds)
             self.assertIn(f'data-kind="{item["kind"]}"', html)
 
     def test_metric_pills_and_names(self):
         html = unescape(self.client.get(reverse("studio:landing")).content.decode())
-        for p in content.PROJECTS:
+        for p in content.WALL:
             for m in p["metrics"]:
                 self.assertIn(f"<li>{m}</li>", html)
         self.assertIn("Ranjith + Sumant", html)
@@ -103,10 +108,12 @@ class LandingTests(TestCase):
 
     def test_monitor_ctas_and_partner_proof(self):
         html = unescape(self.client.get(reverse("studio:landing")).content.decode())
-        # NEST asks the guide instead of repeating CropDesk's link.
-        self.assertNotIn("Explore NEST", html)
-        self.assertIn(f'data-question="{content.PROJECTS[3]["ask"]}"', html)
-        for p in content.PROJECTS:
+        # NEST is off the wall, but still counts as shipped for CropNow.
+        self.assertNotIn('id="project-nest"', html)
+        # Monitor 04 has no public site, so its CTA asks the guide.
+        self.assertIn('Monitor 04 · Neural Arm Trainer', html)
+        self.assertIn('data-question="Tell me about Neural Arm Trainer."', html)
+        for p in content.WALL:
             self.assertIn(f"data-message=\"We're interested in building a system similar to {p['name']} — \"", html)
         # Shown even with no contact channel configured.
         self.assertIn("3 systems shipped · CropDesk, TheDotProject, NEST", html)

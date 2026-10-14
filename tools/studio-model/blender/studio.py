@@ -36,17 +36,58 @@ bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, 'studio-raw.glb'), merge_ve
 scene = bpy.context.scene
 objs = {o.name: o for o in scene.objects}
 
+# ------------------------------------------------------- Jaswant's desk (desk_0)
+# tools/desk-model/build/desk.glb, built from a photo of the real desk, minus
+# its own room. Both files are Blender Z-up with the chair side at -Y, so its
+# roots go straight under desk_0. Mesh_N names let export.js join them by material.
+before = set(scene.objects)
+bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(__file__), '../../desk-model/build/desk.glb'))
+for name in ('floor', 'wall', 'poster', 'paper', 'bottle', 'bottle_cap'):  # the helmet takes the bottle's spot
+    bpy.data.objects.remove(next(o for o in set(scene.objects) - before if o.name.split('.')[0] == name))
+for i, o in enumerate(set(scene.objects) - before):
+    if not o.parent:
+        o.parent = objs['desk_0']
+    if o.type == 'MESH':
+        o.name = o.data.name = f'Mesh_{9000 + i}'
+
+# The KYRDA ICON helmet (tools/helmet-model/build/helmet.glb) stands where the
+# photo's bottle was, turned towards the chair. It skips the bake (its ~60k
+# curved faces crashed the 2 GB GPU) and is lit live by scene.js's lights and
+# environment. Its shell is split by material so only the carbon keeps UV0:
+# three.js gives each material its own mesh sharing UV0, and scene.js
+# lightmaps any untextured mesh that has one.
+before = set(scene.objects)
+bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(__file__), '../../helmet-model/build/helmet.glb'))
+helmet = next(o for o in set(scene.objects) - before if not o.parent)
+helmet.parent = objs['desk_0']
+helmet.location = (0.82, 0.12, 0.753 + helmet.location.z)  # desk top + mat, as in desk.py
+helmet.rotation_mode = 'XYZ'
+helmet.rotation_euler = (0, 0, math.radians(-30))
+bpy.ops.object.select_all(action='DESELECT')
+for o in set(scene.objects) - before:
+    o.select_set(o.type == 'MESH' and len(o.data.materials) > 1)
+bpy.context.view_layer.objects.active = next(iter(bpy.context.selected_objects))
+bpy.ops.object.mode_set(mode='EDIT')
+bpy.ops.mesh.separate(type='MATERIAL')
+bpy.ops.object.mode_set(mode='OBJECT')
+unbaked = {o for o in set(scene.objects) - before if o.type == 'MESH'}
+for i, o in enumerate(unbaked):
+    o.name = o.data.name = f'Mesh_{9500 + i}'
+
 # ------------------------------------------------------------ classify meshes
 # Runtime-textured surfaces (scene.js swaps their material for a canvas or a
-# photo) and pure emitters need no lightmap; everything else gets one.
-RUNTIME = ('proj_screen_', 'desk_screen', 'ai_screen', 'founder_screen', 'desk_frame_', 'led_desk_')
+# photo), meshes with their own texture (desk.glb's screens, which
+# keep UV0 for it) and pure emitters need no lightmap; everything else gets one.
+RUNTIME = ('proj_screen_', 'desk_screen', 'ai_screen', 'founder_screen', 'board_screen', 'window_view', 'laptop_screen', 'desk_frame_', 'led_desk_')
 def emitter(m):  # unlit (no Principled BSDF on import), or black + emissive
     b = m.node_tree.nodes.get('Principled BSDF')
     return not b or (b.inputs['Emission Strength'].default_value > 0 and max(b.inputs['Base Color'].default_value[:3]) == 0)
+def textured(o):
+    return any(m and any(n.type == 'TEX_IMAGE' for n in m.node_tree.nodes) for m in o.data.materials)
 meshes = [o for o in scene.objects if o.type == 'MESH']
-lit = [o for o in meshes if not o.name.startswith(RUNTIME) and not all(emitter(m) for m in o.data.materials if m)]
+lit = [o for o in meshes if o not in unbaked and not o.name.startswith(RUNTIME) and not textured(o) and not all(emitter(m) for m in o.data.materials if m)]
 for o in meshes:  # emitters use no texture, so no UVs either
-    if o not in lit and not o.name.startswith(RUNTIME):
+    if o not in lit and not o.name.startswith(RUNTIME) and not textured(o):
         for layer in list(o.data.uv_layers):
             o.data.uv_layers.remove(layer)
 log(f'{len(meshes)} meshes, {len(lit)} lightmapped')
@@ -156,8 +197,8 @@ uv_area = sum(abs(np.cross(np.append(uv[p.loop_indices[i]] - uv[p.loop_indices[0
 world_area = sum(p.area for p in bake_me.polygons)
 log(f'bake mesh: {len(bake_me.polygons)} faces, UV {uv.min():.3f}..{uv.max():.3f}, ~{SIZE * math.sqrt(uv_area / world_area):.0f} texels/m')
 
-# Copy each object's slice back as its only UV set (UV0: nothing else in the
-# file uses textures, and runtime-textured meshes are not in this list).
+# Copy each object's slice back as its only UV set (UV0: lit meshes have no
+# texture; textured and runtime-textured meshes are not in this list).
 offset = 0
 for o, n in slices:
     me = o.data
@@ -333,7 +374,8 @@ for o in scene.objects:
 bpy.ops.export_scene.gltf(
     filepath=os.path.join(OUT, 'studio-lit.glb'), export_format='GLB', use_selection=True,
     export_extras=True, export_apply=True, export_texcoords=True, export_normals=True,
-    export_lights=False, export_cameras=False, export_animations=False, export_yup=True)
+    export_lights=False, export_cameras=False, export_animations=False, export_yup=True,
+    export_image_format='JPEG', export_image_quality=85)  # desk_0's photo screens
 log('studio-lit.glb written')
 
 # ---------------------------------------------------------------------- stills

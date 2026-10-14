@@ -222,6 +222,39 @@ PROJECTS = [
         "team": [{"name": "Ranjith", "contribution": "Device registration, monitoring workflows and hardware–software integration."}],
     },
     {
+        "slug": "neural-arm-trainer",
+        "metrics": ["6-DOF xArm6 digital twin", "200,000-sample datasets", "Collision-checked poses"],
+        "kind": "ai",
+        "name": "Neural Arm Trainer",
+        "tagline": "Teaching a neural network to move a robot arm",
+        "category": "AI / Robotics / R&D",
+        "context": "",
+        "accent": "#4C8DF6",
+        "visual": "",
+        "flow": ["Target pose", "Neural network", "Joint angles", "Robot arm"],
+        "what": "Neural Arm Trainer is a digital-twin studio for a 6-DOF UFactory xArm6 industrial arm. It generates datasets of arm poses, checks every pose for self-collision, and trains a neural network to solve inverse kinematics: the joint angles that put the arm's end effector at a target pose. Each training run shows the network's answer next to the ground truth in 3D, with the error in millimetres and degrees.",
+        "technologies": ["Python", "Neural networks", "Inverse kinematics", "3D digital twin"],
+        "link": "",
+        # No public site: the tour is two screenshots of the studio (screen = the first).
+        "tour": {
+            "url": "",
+            "screen": "studio/img/neural-arm-trainer/story-00.jpg",
+            "steps": [
+                {
+                    "title": "What it is",
+                    "text": "A digital twin of a 6-DOF industrial arm. It generates datasets of 200,000 arm poses and flags every pose where the arm would hit itself.",
+                    "frames": ["studio/img/neural-arm-trainer/story-00.jpg"],
+                },
+                {
+                    "title": "How it learns",
+                    "text": "A neural network learns to turn a target pose into joint angles. Every run shows its answer beside the truth, epoch by epoch, until the two arms line up.",
+                    "frames": ["studio/img/neural-arm-trainer/story-01.jpg"],
+                },
+            ],
+        },
+        "team": [],
+    },
+    {
         "slug": "housemax",
         "metrics": ["Natural-language input", "OpenAI API", "Built and deployed"],
         "kind": "ai",
@@ -317,6 +350,8 @@ TEAM = [
         "headline": "CTO • Full-Stack • Technology • 3D",
         "accent": "#6FD3FF",
         "visual": "ranjith",
+        # A real capture for his ultrawide, in place of the drawn "ranjith" screen.
+        "screen": "studio/img/team/ranjith-screen.webp",
         "flow": ["Code", "Architecture", "Full-stack", "3D", "Product"],
         "summary": "Sets MANAVEX's technical direction and leads full-stack development, from application architecture to 3D modelling and rendering inside products.",
         "responsibilities": [
@@ -394,6 +429,10 @@ TEAM = [
         "desk": "A monitor and tablet running a live chat, a voice-assistant puck and the team's roadmap board.",
     },
 ]
+
+# The project wall: one monitor per project. NEST has no monitor of its own; the
+# AI guide still knows it, and it still counts as shipped for CropNow.
+WALL = [p for p in PROJECTS if p["slug"] != "nest"]
 
 # Who we have shipped production systems for, read off the projects' own records.
 PARTNERS = [

@@ -56,9 +56,9 @@ for (const n of [...doc.getRoot().listNodes(), ...doc.getRoot().listMeshes()]) {
 }
 // join merges unnamed sibling meshes per material (fewer draw calls); named
 // nodes stay separate because the site animates or textures them. No flatten:
-// the site rotates groups and reads desk transforms. keepAttributes: there are
-// no textures in the file, so prune would otherwise strip the screen and
-// lightmap UVs.
+// the site rotates groups and reads desk transforms. keepAttributes: most
+// meshes carry UVs no texture in the file uses (runtime screens, lightmap),
+// which prune would otherwise strip.
 await doc.transform(dedup(), join({ keepNamed: true }), weld(), prune({ keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
 const glb = await io.writeBinary(doc);
 fs.writeFileSync(path.join(site, 'studio.glb'), glb);

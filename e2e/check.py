@@ -80,7 +80,7 @@ with sync_playwright() as pw:
     m.on("pageerror", lambda e: m_errors.append(str(e)))
     m.goto(BASE)
     print("mobile mode:", m.evaluate("document.documentElement.className") or "(plain)")
-    for i, sel in enumerate(["#enter", "#project-cropdesk", "#project-cropdesk .tour", "#project-nest .panel >> nth=2","#team", "#team-ranjith", "#ai", "#inquiry"]):
+    for i, sel in enumerate(["#enter", "#project-cropdesk", "#project-cropdesk .tour", "#project-housemax .panel >> nth=2","#team", "#team-ranjith", "#ai", "#inquiry"]):
         m.locator(sel).first.scroll_into_view_if_needed()
         m.wait_for_timeout(400)
         m.screenshot(path=str(OUT / f"m{i:02d}.png"))

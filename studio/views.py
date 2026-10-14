@@ -84,8 +84,8 @@ def _structured_data():
 
 def _render_landing(request, form=None, status=200):
     projects = [
-        {**p, "next": content.PROJECTS[i + 1]["slug"] if i + 1 < len(content.PROJECTS) else ""}
-        for i, p in enumerate(content.PROJECTS)
+        {**p, "next": content.WALL[i + 1]["slug"] if i + 1 < len(content.WALL) else ""}
+        for i, p in enumerate(content.WALL)
     ]
     return render(
         request,
@@ -112,16 +112,21 @@ def _render_landing(request, form=None, status=200):
                         **{k: p[k] for k in ("slug", "name", "tagline", "category", "accent", "visual", "flow", "technologies")},
                         "screen": static(p["tour"]["screen"]) if "tour" in p else "",
                     }
-                    for p in content.PROJECTS
+                    for p in content.WALL
                 ],
                 "team": [
                     {
                         **{k: m[k] for k in ("slug", "name", "role", "headline", "accent", "visual", "flow", "specialties")},
                         "photo": static(m["photo"]) if m.get("photo") else "",
+                        "screen": static(m["screen"]) if m.get("screen") else "",
                     }
                     for m in content.TEAM
                 ],
                 "founder": content.FOUNDER,
+                # The roadmap board lists every project, NEST included.
+                "board": [{k: p[k] for k in ("name", "category", "accent")} for p in content.PROJECTS],
+                # What Jaswant's MacBook shows (Neural IK Studio).
+                "laptop": static("studio/img/jaswant-laptop.webp"),
             },
         },
         status=status,

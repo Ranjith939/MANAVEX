@@ -62,6 +62,13 @@ function label(c, text, x, y, size, color = 'rgba(233,229,220,0.6)', font = MONO
   c.fillText(text, x, y);
 }
 
+// The largest font size, from `size` down, at which `text` fits in `maxW`.
+function fit(c, text, size, maxW, font, weight) {
+  c.font = `${weight} ${size}px ${font}`;
+  while (c.measureText(text).width > maxW && size > 8) c.font = `${weight} ${(size -= 1)}px ${font}`;
+  return size;
+}
+
 function roundRect(c, x, y, w, h, r) {
   c.beginPath();
   c.roundRect(x, y, w, h, r);
@@ -142,41 +149,6 @@ const PROJECT = {
     roundRect(c, W - 330 * s, 70 * s, 300 * s, 40 * s, 8 * s);
     c.fillStyle = rgba('#f2994a', 0.12); c.fill();
     label(c, ['Threshold alert raised', 'Report generated', 'Device synced'][k], W - 315 * s, 96 * s, 14 * s, '#f3efe6', FONT);
-  },
-
-  nest(c, W, H, t, a) {
-    backdrop(c, W, H, a);
-    topbar(c, W, H, a, 'NEST · field node', 'SIGNALS');
-    const s = H / 576, cx = W * 0.38, cy = H * 0.56;
-    for (let i = 0; i < 4; i++) {
-      const r = ((t * 40 + i * 60) % 240) * s;
-      c.strokeStyle = rgba(a, 0.5 * (1 - r / (240 * s)));
-      c.lineWidth = 2 * s;
-      c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke();
-    }
-    // 14 parameter bars in 4 groups around the node
-    const groups = [a, '#56ccf2', '#f2c94c', '#bb6bd9'];
-    for (let i = 0; i < 14; i++) {
-      const ang = (i / 14) * TAU - Math.PI / 2;
-      const len = (40 + 60 * (0.5 + 0.5 * Math.sin(t * 1.3 + i * 1.7))) * s;
-      const r0 = 70 * s;
-      c.strokeStyle = groups[Math.min(3, Math.floor(i / 3.5))];
-      c.lineWidth = 8 * s; c.lineCap = 'round';
-      c.beginPath();
-      c.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
-      c.lineTo(cx + Math.cos(ang) * (r0 + len), cy + Math.sin(ang) * (r0 + len));
-      c.stroke();
-    }
-    c.lineCap = 'butt';
-    // The device itself
-    roundRect(c, cx - 34 * s, cy - 44 * s, 68 * s, 88 * s, 12 * s);
-    c.fillStyle = '#1b2026'; c.fill();
-    c.strokeStyle = a; c.lineWidth = 2 * s; c.stroke();
-    c.fillStyle = a; c.beginPath(); c.arc(cx, cy - 18 * s, 6 * s, 0, TAU); c.fill();
-    label(c, '14', W * 0.66, H * 0.42, 110 * s, '#f3efe6', FONT, 600);
-    label(c, 'PARAMETERS', W * 0.665, H * 0.49, 16 * s);
-    label(c, '4', W * 0.66, H * 0.72, 110 * s, a, FONT, 600);
-    label(c, 'PHYSICAL DOMAINS', W * 0.665, H * 0.79, 16 * s);
   },
 
   housemax(c, W, H, t, a) {
@@ -537,6 +509,90 @@ const OTHER = {
     label(c, (data.role || '').toUpperCase(), W / 2, H * 0.6, 28 * s, '#ffd9a0', MONO);
     label(c, 'MANAVEX', W / 2, H * 0.86, 30 * s, 'rgba(246,236,220,0.55)', MONO);
     c.textAlign = 'left';
+  },
+  // Roadmap board beside the last desk: one sticky note per project (content.PROJECTS).
+  board(c, W, H, t, a, data) {
+    c.fillStyle = a; c.fillRect(0, 0, W, H);
+    const s = W / 768;
+    const ink = '#1d1f22';
+    label(c, 'PROJECTS', 34 * s, 58 * s, 30 * s, ink, MONO, 600);
+    c.fillStyle = ink; c.fillRect(34 * s, 72 * s, W - 68 * s, 2 * s);
+    const list = data.projects || [];
+    const cols = 3, rows = Math.max(1, Math.ceil(list.length / cols));
+    const gap = 22 * s, x0 = 34 * s, y0 = 96 * s;
+    const nw = (W - 2 * x0 - gap * (cols - 1)) / cols;
+    const nh = (H - y0 - 30 * s - gap * (rows - 1)) / rows;
+    const notes = ['#f2c94c', '#6fcf97', '#eb8a6b', '#7fb2f0'];
+    list.forEach((p, i) => {
+      const x = x0 + (i % cols) * (nw + gap), y = y0 + Math.floor(i / cols) * (nh + gap);
+      c.save();
+      c.translate(x + nw / 2, y + nh / 2);
+      c.rotate((rand(i) - 0.5) * 0.06);
+      c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(-nw / 2 + 4 * s, -nh / 2 + 6 * s, nw, nh);
+      c.fillStyle = notes[i % notes.length]; c.fillRect(-nw / 2, -nh / 2, nw, nh);
+      c.fillStyle = p.accent || ink; c.fillRect(-nw / 2, -nh / 2, nw, 8 * s);
+      const cat = (p.category || '').toUpperCase();
+      label(c, p.name, -nw / 2 + 14 * s, -4 * s, fit(c, p.name, 30 * s, nw - 28 * s, FONT, 700), ink, FONT, 700);
+      label(c, cat, -nw / 2 + 14 * s, 30 * s, fit(c, cat, 12 * s, nw - 28 * s, MONO, 500), 'rgba(29,31,34,0.7)', MONO, 500);
+      c.restore();
+    });
+  },
+  // A member's visiting card, standing on their desk (scene.js): clicking it opens
+  // their full card. Paper-white so it reads in the dark room.
+  vcard(c, W, H, t, a, data) {
+    const s = W / 600, ink = '#16181b', x = 48 * s, w = W - 92 * s;
+    c.fillStyle = '#f3f0e9'; c.fillRect(0, 0, W, H);
+    c.fillStyle = a; c.fillRect(0, 0, 16 * s, H);
+    label(c, 'MANAVEX', x, 66 * s, 24 * s, ink, MONO, 700);
+    const name = data.name || '';
+    label(c, name, x, 186 * s, fit(c, name, 64 * s, w, FONT, 700), ink, FONT, 700);
+    const sub = (data.headline || data.role || '').toUpperCase();
+    label(c, sub, x, 236 * s, fit(c, sub, 20 * s, w, MONO, 500), 'rgba(22,24,27,0.72)', MONO, 500);
+    c.fillStyle = a; c.fillRect(x, 268 * s, 72 * s, 5 * s);
+    c.textAlign = 'right';
+    label(c, 'TAP TO OPEN →', W - 40 * s, H - 34 * s, 18 * s, 'rgba(22,24,27,0.55)', MONO, 600);
+    c.textAlign = 'left';
+  },
+  // The night city outside the windows: sky, three layers of towers with lit
+  // windows, and a few blinking aviation lights. Drawn once, then blitted.
+  city(c, W, H, t, a, data) {
+    if (!data.still) {
+      const s = (data.still = document.createElement('canvas'));
+      s.width = W; s.height = H;
+      const g = s.getContext('2d');
+      const sky = g.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#04070d'); sky.addColorStop(0.55, '#0c1626'); sky.addColorStop(0.78, '#2a2a33'); sky.addColorStop(1, '#3a2c22');
+      g.fillStyle = sky; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 160; i++) { // stars, faint above the haze
+        g.fillStyle = `rgba(220,230,255,${0.2 + rand(i) * 0.4})`;
+        g.fillRect(rand(i + 7) * W, rand(i + 13) * H * 0.45, 1.5, 1.5);
+      }
+      data.lights = [];
+      [[0.5, '#0b1018', 0.25], [0.62, '#080b11', 0.45], [0.74, '#05070b', 0.7]].forEach(([base, fill, lit], layer) => {
+        let x = -20;
+        let k = layer * 1000;
+        while (x < W) {
+          const bw = W * (0.025 + rand(k++) * 0.05);
+          const top = H * (base - rand(k++) * (0.3 - layer * 0.07));
+          g.fillStyle = fill; g.fillRect(x, top, bw, H - top);
+          const cell = Math.max(4, bw / 9);
+          for (let wy = top + cell; wy < H * 0.97; wy += cell * 1.4) {
+            for (let wx = x + cell * 0.6; wx < x + bw - cell; wx += cell * 1.3) {
+              if (rand(k++) > lit * 0.55) continue;
+              g.fillStyle = rand(k++) < 0.75 ? `rgba(255,${190 + rand(k) * 40 | 0},120,${0.35 + layer * 0.2})` : 'rgba(170,205,255,0.5)';
+              g.fillRect(wx, wy, cell * 0.6, cell * 0.8);
+            }
+          }
+          if (rand(k++) < 0.3) data.lights.push([x + bw / 2, top - 4]);
+          x += bw + rand(k++) * W * 0.012;
+        }
+      });
+    }
+    c.drawImage(data.still, 0, 0);
+    data.lights.forEach(([x, y], i) => {
+      if (Math.sin(t * 2 + i * 1.7) < 0.6) return;
+      c.fillStyle = '#ff3b30'; c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill();
+    });
   },
   // Desk photo frame: a monogram for anyone without a photo in content.py.
   photo(c, W, H, t, a, data) {

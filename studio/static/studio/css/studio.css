@@ -89,7 +89,9 @@ em { font-style: normal; color: var(--accent); }
   background: linear-gradient(rgba(11, 12, 14, 0.85), rgba(11, 12, 14, 0));
 }
 :root:not(.has-3d) .nav { background: rgba(11, 12, 14, 0.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-.nav__brand { display: flex; align-items: center; gap: 10px; font: 600 1rem var(--font); letter-spacing: 0.2em; text-decoration: none; }
+.nav__brand { display: flex; align-items: center; font: 600 1rem var(--font); letter-spacing: 0.2em; text-decoration: none; }
+/* The mark's M, set in the wordmark's own type so it shares its weight and baseline. */
+.nav__m { color: var(--cool); }
 .nav nav { margin-left: auto; }
 .nav__links { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; }
 .nav__links a { font-size: 0.9rem; color: var(--ink-2); text-decoration: none; }
@@ -290,6 +292,33 @@ main, .foot { position: relative; z-index: 2; }
 .member details { margin: 1em 0; border-top: 1px solid var(--line); padding-top: 0.8em; }
 .member summary { cursor: pointer; font: 500 0.78rem var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); }
 .member details .outcomes { margin-top: 0.8em; }
+/* In 3D each member's details wait behind a visiting card on their desk (scene.js);
+   clicking it grows this card, as frosted glass, out of it to the middle of the
+   screen. The first marker's margin keeps the camera at the desk for a while; the
+   card no longer takes up scroll length itself. */
+.has-3d .member > .cam:first-child { margin-bottom: 90vh; }
+.has-3d .member__card {
+  position: fixed; inset: 0; z-index: 30; margin: auto;
+  width: min(560px, calc(100vw - 32px)); height: fit-content; max-height: calc(100vh - 120px); overflow-y: auto;
+  padding: clamp(20px, 2.6vw, 32px);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03) 60%, rgba(255, 255, 255, 0.07));
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.16); border-top: 2px solid var(--accent);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transform: scale(0.12); opacity: 0; pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.has-3d .member.is-open .member__card, .has-3d .member__card:focus-within { transform: scale(1); opacity: 1; pointer-events: auto; }
+.has-3d .member.is-open::before { content: ""; position: fixed; inset: 0; z-index: 29; background: rgba(4, 5, 7, 0.35); }
+.has-3d .member__card h3 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
+.member__close { display: none; }
+.has-3d .member__close {
+  display: grid; place-items: center; position: sticky; top: 0; float: right; margin: -6px -6px 0 12px;
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08); color: var(--ink); font-size: 1.2rem; line-height: 1; cursor: pointer;
+}
+.has-3d .member__close:hover, .has-3d .member__close:focus-visible { background: rgba(255, 255, 255, 0.18); }
+@media (prefers-reduced-motion: reduce) { .has-3d .member__card { transition: opacity 0.2s linear; transform: none; } }
 .links { list-style: none; padding: 0; margin: 1em 0 0; display: flex; flex-wrap: wrap; gap: 14px; font: 500 0.76rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .links a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--accent); text-decoration: none; }
 .links a::after { content: " ↗"; }

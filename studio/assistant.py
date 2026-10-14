@@ -123,6 +123,7 @@ _PROJECT_ALIASES = {
     "cropdesk": ["cropdesk", "crop desk"],
     "ateon-labs": ["ateon", "ateon labs"],
     "nest": ["nest"],
+    "neural-arm-trainer": ["neural arm", "arm trainer", "robot arm", "robotic arm", "inverse kinematics", "xarm"],
     "housemax": ["housemax", "house max", "interior"],
     "the-dot-project": ["dot project", "thedotproject", "the dot", "dot"],
     "aqua-nest": ["aqua nest", "aquanest", "aquaculture", "aqua"],
@@ -214,5 +215,5 @@ def local_answer(question):
         services = ", ".join(s["name"] for s in content.SERVICES)
         return f"{content.COMPANY['about']} Services: {services}."
     if re.search(r"project|portfolio|work", q):
-        return "Our project wall: " + "; ".join(f"{p['name']} — {p['tagline']}" if p["tagline"] else p["name"] for p in content.PROJECTS) + "."
+        return "Our project wall: " + "; ".join(f"{p['name']} — {p['tagline']}" if p["tagline"] else p["name"] for p in content.WALL) + "."
     return UNKNOWN
