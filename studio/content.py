@@ -268,7 +268,7 @@ TEAM = [
             "Co-leads technology direction with Ranjith",
         ],
         "specialties": ["Product Vision", "Product Engineering", "Backend", "APIs", "Databases", "Client Solutions"],
-        "desk": "A roadmap board, a gold MacBook Air, a notebook of client plans, an IoT prototyping kit and a BMW M4 GT3 model.",
+        "desk": "A gold MacBook Air, a notebook of client plans, an IoT prototyping kit and a BMW M4 GT3 model.",
         "photo": "studio/img/team/jaswant.jpg",  # desk photo frame; without one the frame shows a monogram
     },
     {
@@ -349,7 +349,7 @@ TEAM = [
             "Supports Charith with AI/ML implementation and integration",
         ],
         "specialties": ["Agentic AI", "Chatbots", "Conversational Flows", "Tool Integrations"],
-        "desk": "A monitor and tablet running a live chat, and a voice-assistant puck.",
+        "desk": "A monitor and tablet running a live chat, a voice-assistant puck and the team's roadmap board.",
     },
 ]
 

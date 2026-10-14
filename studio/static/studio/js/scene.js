@@ -12,6 +12,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { makeScreen } from 'studio/screens';
 
 const FOV = 42;
+// Overall room brightness. Screens and LEDs ignore it (toneMapped: false), so a
+// low value keeps the studio dark while the monitors glow.
+const EXPOSURE = 0.55;
 
 // Screen sizes in metres, matching D:\GLB\js\studio\studioModel.js.
 const SCREEN_SIZE = {
@@ -29,7 +32,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high', powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier === 'high' ? 1.5 : 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = EXPOSURE;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
@@ -64,6 +67,8 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   lightMap.anisotropy = 4;
   const lightMapIntensity = node('studio')?.userData.lightmapIntensity ?? Math.PI;
   root.traverse((o) => {
+    // A dark studio: the ceiling panels glow softly instead of blazing white.
+    if (o.material?.name === 'ceil_panel') o.material.emissiveIntensity = 0.12;
     if (!o.isMesh || !o.geometry.attributes.uv || !o.material.isMeshStandardMaterial) return;
     o.material.lightMap = lightMap;
     o.material.lightMapIntensity = lightMapIntensity;
@@ -99,11 +104,15 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   }
 
   // A project with a real site shows a capture of it instead of a drawn screen;
-  // a team member with a photo gets it in their desk frame.
+  // a team member with a photo gets it in their desk frame. The loading screen
+  // waits for these too (a broken image just leaves its screen blank).
+  const photos = [];
   function photo(meshName, url) {
     const mesh = node(meshName);
     if (!mesh) return;
-    const tex = new THREE.TextureLoader().load(url);
+    let done;
+    photos.push(new Promise((r) => (done = r)));
+    const tex = new THREE.TextureLoader().load(url, done, undefined, done);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
     mesh.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
@@ -261,7 +270,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     root$.style.setProperty('--light', cur.light.toFixed(3));
 
     // Room brightens toward the exit.
-    renderer.toneMappingExposure = 1.12 + cur.light * 0.5;
+    renderer.toneMappingExposure = EXPOSURE + cur.light * 0.5;
     exitLight.intensity = cur.light * 26; // its resting glow is in the lightmap
     if (exitGlow) exitGlow.scale.setScalar(1 + cur.light * 0.02);
 
@@ -299,6 +308,10 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
+  // Hold the loading screen until every texture is in and every shader is
+  // compiled, so the first scroll doesn't stutter on GPU uploads.
+  await Promise.all(photos);
+  await renderer.compileAsync(scene, camera);
   requestAnimationFrame(frame);
 
   if (location.search.includes('debug')) window.__studio = { renderer, scene, camera, goal, markers: () => markers };

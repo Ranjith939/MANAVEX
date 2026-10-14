@@ -278,27 +278,10 @@ export class StudioModel {
   }
 
   // ---------------------------------------------------- per-person dressing
-  // Jaswant — CEO / product & engineering: roadmap board, laptop, notebook, a
-  // BMW M4 GT3 die-cast and an IoT prototyping kit.
-  #jaswant(g, top, W) {
+  // Jaswant — CEO / product & engineering: laptop, notebook, a BMW M4 GT3
+  // die-cast and an IoT prototyping kit.
+  #jaswant(g, top) {
     const M = this.mats;
-    const b = new THREE.Group();
-    b.position.set(W / 2 + 0.55, 0, -0.15);
-    b.rotation.y = -0.45;
-    g.add(b);
-    [-0.5, 0.5].forEach((s) => {
-      this.#box(0.035, 1.75, 0.035, M.desk_frame, b, [s * 0.95, 0.875, 0]);
-      this.#box(0.035, 0.03, 0.5, M.desk_frame, b, [s * 0.95, 0.02, 0]);
-    });
-    this.#box(1.05, 0.75, 0.025, M.board, b, [0, 1.3, 0]);
-    const notes = ['sticky_a', 'sticky_b', 'sticky_c', 'sticky_d'];
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 5; col++) {
-        if ((row * 7 + col * 3) % 4 === 0) continue;
-        this.#box(0.11, 0.09, 0.004, M[notes[(row + col) % 4]], b, [-0.4 + col * 0.2, 1.52 - row * 0.22, 0.015]);
-      }
-      this.#box(0.98, 0.004, 0.002, M.desk_frame, b, [0, 1.42 - row * 0.22, 0.014]);
-    }
     const lp = buildLaptop(); // gold MacBook Air
     lp.position.set(-0.52, top, -0.19);
     lp.rotation.y = 0.25;
@@ -409,9 +392,11 @@ export class StudioModel {
     this.#box(0.36, 0.008, 0.24, M.paper, g, [-0.15, top + 0.004, 0.22], [0, -0.15, 0]);
   }
 
-  // Vignesh — agentic AI & chatbots: monitor + tablet with the chat, a voice-assistant puck.
-  #vignesh(g, top) {
+  // Vignesh — agentic AI & chatbots: monitor + tablet with the chat, a voice-assistant puck,
+  // and the team's roadmap board standing beside the last desk in the row.
+  #vignesh(g, top, W) {
     const M = this.mats;
+    this.#roadmapBoard(g, W);
     const tb = new THREE.Group();
     tb.position.set(-0.55, top, -0.05);
     tb.rotation.set(0, 0.45, 0);
@@ -425,6 +410,28 @@ export class StudioModel {
     g.add(ring);
     this.#mesh(new THREE.TorusGeometry(0.068, 0.006, 8, 48), M.ai_glow, ring, [0, 0, 0], [Math.PI / 2, 0, 0]);
     this.#mesh(new THREE.TorusGeometry(0.08, 0.012, 8, 24, Math.PI), M.plastic_dark, g, [0.35, top + 0.02, 0.2], [-Math.PI / 2, 0, 0.4]);
+  }
+
+  // Sticky-note roadmap on a stand, to the desk's right, angled toward its chair.
+  #roadmapBoard(g, W) {
+    const M = this.mats;
+    const b = new THREE.Group();
+    b.position.set(W / 2 + 0.55, 0, -0.15);
+    b.rotation.y = -0.45;
+    g.add(b);
+    [-0.5, 0.5].forEach((s) => {
+      this.#box(0.035, 1.75, 0.035, M.desk_frame, b, [s * 0.95, 0.875, 0]);
+      this.#box(0.035, 0.03, 0.5, M.desk_frame, b, [s * 0.95, 0.02, 0]);
+    });
+    this.#box(1.05, 0.75, 0.025, M.board, b, [0, 1.3, 0]);
+    const notes = ['sticky_a', 'sticky_b', 'sticky_c', 'sticky_d'];
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 5; col++) {
+        if ((row * 7 + col * 3) % 4 === 0) continue;
+        this.#box(0.11, 0.09, 0.004, M[notes[(row + col) % 4]], b, [-0.4 + col * 0.2, 1.52 - row * 0.22, 0.015]);
+      }
+      this.#box(0.98, 0.004, 0.002, M.desk_frame, b, [0, 1.42 - row * 0.22, 0.014]);
+    }
   }
 
   // ---------------------------------------------------------------- founder

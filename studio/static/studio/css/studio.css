@@ -127,13 +127,19 @@ em { font-style: normal; color: var(--accent); }
   opacity: calc(var(--light) * 0.85);
 }
 .loader { display: none; }
+/* Full-screen brand card over everything until the model, lightmap, textures
+   and shaders are all ready; the page can't scroll underneath it meanwhile.
+   A CSS background so the image is only fetched when the 3D studio loads. */
+.has-3d:not(.ready) { overflow: hidden; }
 .has-3d .loader {
-  display: flex; flex-direction: column; gap: 10px; position: fixed; right: var(--gutter); bottom: 28px; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px;
+  position: fixed; inset: 0; z-index: 100; padding-bottom: 7vh;
+  background: #000 url("../img/loader.webp") center / contain no-repeat;
   font: 500 0.7rem var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
-  transition: opacity 0.6s;
+  transition: opacity 0.8s ease, visibility 0s 0.8s;
 }
-.has-3d.ready .loader { opacity: 0; pointer-events: none; }
-.loader__bar { width: 160px; height: 2px; background: var(--line); position: relative; overflow: hidden; }
+.has-3d.ready .loader { opacity: 0; visibility: hidden; pointer-events: none; }
+.loader__bar { width: 200px; height: 2px; background: var(--line); position: relative; overflow: hidden; }
 .loader__bar::after { content: ""; position: absolute; inset: 0; background: var(--cool); transform-origin: left; transform: scaleX(var(--progress, 0.05)); transition: transform 0.3s; }
 
 main, .foot { position: relative; z-index: 2; }
