@@ -2,10 +2,12 @@
 // site, and anything here failing leaves it readable.
 import { attachScreen } from 'studio/screens';
 import { initChat } from 'studio/chat';
+import { initLegal } from 'studio/legal';
 
 const root = document.documentElement;
 const data = JSON.parse(document.getElementById('scene-data').textContent);
 
+initLegal();
 initChat();
 
 // ------------------------------------------------------------ 3D or not
@@ -36,7 +38,8 @@ if (root.classList.contains('has-3d')) {
 function startFallbackScreens() {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const live = new Set();
-  const items = [...document.querySelectorAll('.fallback-screen')].map((canvas) => {
+  // Projects with a real site show a still <img>; only canvases are drawn.
+  const items = [...document.querySelectorAll('canvas.fallback-screen')].map((canvas) => {
     const sc = attachScreen(canvas, canvas.dataset.visual, canvas.dataset.accent);
     sc.draw(2.5);
     return { canvas, sc };
@@ -123,11 +126,14 @@ for (const tour of document.querySelectorAll('.tour:not(.tour--live)')) {
 // ------------------------------------------------------ studio map rail
 const railLinks = new Map([...document.querySelectorAll('[data-rail]')].map((a) => [a.dataset.rail, a]));
 const chapters = [...document.querySelectorAll('[data-chapter]')];
+const stage = document.querySelector('.rail__stage');
 const spy = new IntersectionObserver((entries) => {
   for (const e of entries) {
     if (!e.isIntersecting) continue;
     railLinks.forEach((a) => a.removeAttribute('aria-current'));
-    railLinks.get(e.target.dataset.chapter)?.setAttribute('aria-current', 'step');
+    const link = railLinks.get(e.target.dataset.chapter);
+    link?.setAttribute('aria-current', 'step');
+    if (stage && link) stage.textContent = `Stage // ${link.dataset.stage}`;
   }
 }, { rootMargin: '-50% 0px -50% 0px' });
 chapters.forEach((c) => spy.observe(c));
@@ -140,6 +146,7 @@ const inquiry = document.getElementById('inquiry');
 if (inquiry) {
   const field = (name) => inquiry.elements.namedItem(name);
   let prefill = '';
+  let primed;
   document.addEventListener('click', (e) => {
     const cta = e.target.closest('[data-scope]');
     if (!cta) return;
@@ -150,6 +157,10 @@ if (inquiry) {
     if (cta.dataset.message && (!message.value.trim() || message.value === prefill)) {
       message.value = prefill = cta.dataset.message;
     }
+    // Flash the card so the visitor sees the context landed.
+    inquiry.classList.add('is-primed');
+    clearTimeout(primed);
+    primed = setTimeout(() => inquiry.classList.remove('is-primed'), 1800);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     inquiry.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
     field('name').focus({ preventScroll: true });

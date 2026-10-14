@@ -45,15 +45,15 @@
     "three/addons/environments/RoomEnvironment.js": "{% static 'studio/vendor/three/addons/environments/RoomEnvironment.js' %}",
     "studio/screens": "{% static 'studio/js/screens.js' %}",
     "studio/scene": "{% static 'studio/js/scene.js' %}",
-    "studio/chat": "{% static 'studio/js/chat.js' %}"
+    "studio/chat": "{% static 'studio/js/chat.js' %}",
+    "studio/legal": "{% static 'studio/js/legal.js' %}"
   }
 }
 </script>
 <link rel="modulepreload" href="{% static 'studio/js/landing.js' %}">
-{% if vercel_analytics %}<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
-<script defer src="/_vercel/insights/script.js"></script>{% endif %}
+{% if vercel_analytics %}<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>{% endif %}
 </head>
-<body data-model="{% static 'studio/models/studio.glb' %}" data-lightmap="{% static 'studio/models/studio-light.webp' %}">
+<body data-model="{% static 'studio/models/studio.glb' %}" data-lightmap="{% static 'studio/models/studio-light.webp' %}"{% if vercel_analytics %} data-analytics="/_vercel/insights/script.js"{% endif %}>
 <a class="skip" href="#projects">Skip to projects</a>
 
 <canvas id="studio-canvas" aria-hidden="true"></canvas>
@@ -78,11 +78,12 @@
 
 <nav class="rail" aria-label="Studio map">
   <ol>
-    {% for p in projects %}<li><a href="#project-{{ p.slug }}" data-rail="project-{{ p.slug }}" style="--accent: {{ p.accent }}"><span class="rail__n">{{ forloop.counter|stringformat:"02d" }}</span><span class="rail__label">{{ p.name }}</span></a></li>{% endfor %}
-    <li><a href="#team" data-rail="team"><span class="rail__n">◎</span><span class="rail__label">Team</span></a></li>
-    <li><a href="#ai" data-rail="ai"><span class="rail__n">AI</span><span class="rail__label">Ask our AI</span></a></li>
-    <li><a href="#contact" data-rail="contact"><span class="rail__n">→</span><span class="rail__label">Contact</span></a></li>
+    {% for p in projects %}<li><a href="#project-{{ p.slug }}" data-rail="project-{{ p.slug }}" data-stage="Monitor {{ forloop.counter|stringformat:'02d' }} · {{ p.name }}&#10;{{ forloop.counter|stringformat:'02d' }} / {{ projects|length|stringformat:'02d' }}" style="--accent: {{ p.accent }}"><span class="rail__n">{{ forloop.counter|stringformat:"02d" }}</span><span class="rail__label">{{ p.name }}</span></a></li>{% endfor %}
+    <li><a href="#team" data-rail="team" data-stage="Studio floor · Team"><span class="rail__n">◎</span><span class="rail__label">Team</span></a></li>
+    <li><a href="#ai" data-rail="ai" data-stage="MX-Guide · Terminal"><span class="rail__n">AI</span><span class="rail__label">Ask our AI</span></a></li>
+    <li><a href="#contact" data-rail="contact" data-stage="Exit · Contact"><span class="rail__n">→</span><span class="rail__label">Contact</span></a></li>
   </ol>
+  <p class="rail__stage" aria-hidden="true"></p>
 </nav>
 
 <main id="main">
@@ -189,9 +190,9 @@
 
     <footer class="case__cta">
       {% if p.tour %}{# the tour ends on its own link #}
-      {% elif p.link %}<a class="btn btn--primary" href="{{ p.link }}" target="_blank" rel="noopener">Explore {{ p.name }} <span aria-hidden="true">→</span><span class="sr-only"> (opens in a new tab)</span></a>
-      {% else %}<button class="btn btn--primary" type="button" data-open-ai data-question="Tell me about {{ p.name }}.">Ask our AI about {{ p.name }} <span aria-hidden="true">→</span></button>{% endif %}
-      <a class="btn btn--ghost" href="#inquiry" data-scope data-kind="{{ p.kind }}" data-message="We'd like to build a system similar to {{ p.name }}.">Build a similar system <span aria-hidden="true">→</span></a>
+      {% elif p.link and not p.ask %}<a class="btn btn--primary" href="{{ p.link }}" target="_blank" rel="noopener">Explore {{ p.name }} <span aria-hidden="true">→</span><span class="sr-only"> (opens in a new tab)</span></a>
+      {% else %}<button class="btn btn--primary" type="button" data-open-ai data-question="{% if p.ask %}{{ p.ask }}{% else %}Tell me about {{ p.name }}.{% endif %}">Ask our AI about {{ p.name }} <span aria-hidden="true">→</span></button>{% endif %}
+      <a class="btn btn--ghost" href="#inquiry" data-scope data-kind="{{ p.kind }}" data-message="We're interested in building a system similar to {{ p.name }} — ">Build a similar system <span aria-hidden="true">→</span></a>
       {% if not forloop.last %}<a class="btn btn--ghost" href="#project-{{ p.next }}">Next monitor ↓</a>{% else %}<a class="btn btn--ghost" href="#team">Meet the team ↓</a>{% endif %}
     </footer>
 
@@ -239,9 +240,9 @@
         <ul class="chips">{% for s in m.specialties %}<li>{{ s }}</li>{% endfor %}</ul>
         <p class="member__desk"><span aria-hidden="true">◇</span> On the desk: {{ m.desk }}</p>
         {% if m.links.github or m.links.linkedin or m.links.portfolio %}<ul class="links">
-          {% if m.links.github %}<li><a href="{{ m.links.github }}" target="_blank" rel="noopener">GitHub<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
-          {% if m.links.linkedin %}<li><a href="{{ m.links.linkedin }}" target="_blank" rel="noopener">LinkedIn<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
-          {% if m.links.portfolio %}<li><a href="{{ m.links.portfolio }}" target="_blank" rel="noopener">Portfolio<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
+          {% if m.links.github %}<li><a href="{{ m.links.github }}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
+          {% if m.links.linkedin %}<li><a href="{{ m.links.linkedin }}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 1.15C0 .52.53 0 1.18 0h13.64C15.47 0 16 .52 16 1.15v13.7c0 .63-.53 1.15-1.18 1.15H1.18C.53 16 0 15.48 0 14.85V1.15Zm4.94 12.24V6.17H2.54v7.22h2.4Zm-1.2-8.2c.84 0 1.36-.56 1.36-1.25-.02-.71-.52-1.25-1.34-1.25-.82 0-1.36.54-1.36 1.25 0 .7.52 1.25 1.33 1.25h.01Zm4.91 8.2V9.36c0-.22.02-.43.08-.59.18-.43.57-.88 1.23-.88.87 0 1.21.66 1.21 1.63v3.87h2.4V9.25c0-2.22-1.18-3.25-2.76-3.25-1.27 0-1.84.7-2.16 1.19v.02h-.02l.02-.02V6.17h-2.4c.03.68 0 7.22 0 7.22h2.4Z"/></svg>LinkedIn<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
+          {% if m.links.portfolio %}<li><a href="{{ m.links.portfolio }}" target="_blank" rel="noopener noreferrer">Portfolio<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
         </ul>{% endif %}
       </div>
       <span class="cam" data-cam="desk:{{ forloop.counter0 }}" aria-hidden="true"></span>
@@ -296,19 +297,23 @@
     <div class="contact__inner">
       <h2 id="contact-title">Have an idea?<br><em>Let's build it.</em></h2>
       <div class="contact__grid">
-      {% if contact.email or contact.call or contact.whatsapp_url or contact.linkedin %}<aside class="direct" aria-labelledby="direct-title">
+      <aside class="direct" aria-labelledby="direct-title">
         <h3 id="direct-title" class="kicker">Talk to the team directly</h3>
         {% if contact.email %}<div class="direct__email">
           <a href="mailto:{{ contact.email }}">{{ contact.email }}</a>
           <button class="btn btn--ghost btn--sm" type="button" data-copy="{{ contact.email }}">Copy email</button>
         </div>{% endif %}
-        <div class="actions">
+        {% if contact.call or contact.whatsapp_url or contact.linkedin %}<div class="actions">
           {% if contact.call %}<a class="btn btn--primary" href="{{ contact.call }}" target="_blank" rel="noopener">Book a 15-min discovery call <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
           {% if contact.whatsapp_url %}<a class="btn btn--ghost" href="{{ contact.whatsapp_url }}" target="_blank" rel="noopener">WhatsApp<span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
           {% if contact.linkedin %}<a class="btn btn--ghost" href="{{ contact.linkedin }}" target="_blank" rel="noopener">LinkedIn<span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
+        </div>{% endif %}
+        <p class="badge"><span class="led" aria-hidden="true"></span>{{ contact.location }}{% if contact.response %} · Typical response {{ contact.response }}{% endif %}</p>
+        <div class="partners">
+          <p class="kicker">Production partners</p>
+          <ul>{% for c in partners %}<li><strong>{{ c.name }}</strong><span>{{ c.projects|length }} system{{ c.projects|length|pluralize }} shipped · {{ c.projects|join:", " }}</span></li>{% endfor %}</ul>
         </div>
-        <p class="badge"><span class="led" aria-hidden="true"></span>{{ contact.location }}</p>
-      </aside>{% endif %}
+      </aside>
 
       <form id="inquiry" class="inquiry" method="post" action="{% url 'studio:inquiry' %}" aria-labelledby="inquiry-title" novalidate>
         {% csrf_token %}
@@ -340,6 +345,7 @@
         </div>
         <div class="hp" aria-hidden="true"><label for="id_website">Website</label><input id="id_website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
         <button class="btn btn--primary" type="submit" data-busy="Sending…">Send inquiry</button>
+        <p class="inquiry__note">By submitting this inquiry, you agree to our <a href="#privacy">Privacy Policy</a> and <a href="#terms">Terms &amp; Conditions</a>. Need an NDA first? Mention it in your message.</p>
       </form>
       </div>
     </div>
@@ -356,9 +362,14 @@
       <li><a href="#services">Services</a></li>
       <li><a href="#ai">Ask AI</a></li>
       <li><a href="#contact">Contact</a></li>
-      {% if contact.github %}<li><a href="{{ contact.github }}" target="_blank" rel="noopener">GitHub<span class="sr-only"> (opens in a new tab)</span></a></li>{% endif %}
-      {% if contact.linkedin %}<li><a href="{{ contact.linkedin }}" target="_blank" rel="noopener">LinkedIn<span class="sr-only"> (opens in a new tab)</span></a></li>{% endif %}
-      {% if contact.email %}<li><a href="mailto:{{ contact.email }}">Email</a></li>{% endif %}
+      {% if contact.github %}<li><a href="{{ contact.github }}" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></li>{% endif %}
+      {% if contact.linkedin %}<li><a href="{{ contact.linkedin }}" target="_blank" rel="noopener">LinkedIn <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></li>{% endif %}
+      {% if contact.email %}<li><a href="mailto:{{ contact.email }}">Email <span aria-hidden="true">↗</span></a></li>{% endif %}
+    </ul>
+    <ul class="foot__links foot__legal">
+      <li><a href="#privacy">Privacy Policy</a></li>
+      <li><a href="#terms">Terms</a></li>
+      <li><a href="#cookies">Cookie Settings</a></li>
     </ul>
   </nav>
   <p><a href="#enter">Back to the entrance ↑</a></p>
@@ -386,6 +397,19 @@
     <button class="btn btn--primary btn--sm" type="submit">Send</button>
   </form>
 </dialog>
+
+<!-- Shown by legal.js until a choice is saved; hidden without JS, when nothing optional loads anyway. -->
+<section class="consent-banner" aria-labelledby="consent-title" hidden>
+  <p id="consent-title" class="legal__badge">Cookie &amp; storage notice // DPDP &amp; GDPR</p>
+  <p>We use only essential storage to run this site. With your consent, we also use cookieless analytics to improve it. Read our <a href="#privacy">Privacy Policy</a> and <a href="#cookies">Cookie Policy</a>.</p>
+  <div class="consent-banner__actions">
+    <button class="btn btn--primary btn--sm" type="button" data-consent="all">Accept all</button>
+    <button class="btn btn--ghost btn--sm" type="button" data-consent="essential">Essential only</button>
+    <a class="consent-banner__prefs" href="#cookies">Preferences</a>
+  </div>
+</section>
+
+{% include "studio/_legal.html" %}
 
 {{ scene_data|json_script:"scene-data" }}
 <script type="module" src="{% static 'studio/js/landing.js' %}"></script>

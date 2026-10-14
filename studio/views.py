@@ -101,6 +101,7 @@ def _render_landing(request, form=None, status=200):
             "capabilities": content.CAPABILITIES,
             "suggested": content.SUGGESTED_QUESTIONS,
             "contact": content.contact(),
+            "partners": content.PARTNERS,
             "site_url": settings.SITE_URL,
             "vercel_analytics": settings.VERCEL_ANALYTICS,
             "form": form or InquiryForm(),

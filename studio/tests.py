@@ -50,6 +50,18 @@ class LandingTests(TestCase):
         with override_settings(VERCEL_ANALYTICS=True):
             self.assertIn("/_vercel/insights/script.js", self.client.get(url).content.decode())
 
+    @override_settings(VERCEL_ANALYTICS=True)
+    def test_analytics_wait_for_consent_and_legal_is_reachable(self):
+        html = self.client.get(reverse("studio:landing")).content.decode()
+        # The script is injected by legal.js only after analytics consent.
+        self.assertNotIn('src="/_vercel/insights/script.js"', html)
+        self.assertIn('data-analytics="/_vercel/insights/script.js"', html)
+        for tab in ("privacy", "terms", "cookies"):
+            self.assertIn(f'data-legal-panel="{tab}"', html)
+            self.assertIn(f'<a href="#{tab}">', html)
+        self.assertIn('class="consent-banner"', html)
+        self.assertIn("Need an NDA first?", html)
+
     def test_unconfigured_contact_channels_are_hidden(self):
         html = self.client.get(reverse("studio:landing")).content.decode()
         self.assertNotIn("mailto:", html)
@@ -88,6 +100,17 @@ class LandingTests(TestCase):
                 self.assertIn(f"<li>{m}</li>", html)
         self.assertIn("Ranjith + Sumant", html)
         self.assertNotIn("sumant</", html)
+
+    def test_monitor_ctas_and_partner_proof(self):
+        html = unescape(self.client.get(reverse("studio:landing")).content.decode())
+        # NEST asks the guide instead of repeating CropDesk's link.
+        self.assertNotIn("Explore NEST", html)
+        self.assertIn(f'data-question="{content.PROJECTS[3]["ask"]}"', html)
+        for p in content.PROJECTS:
+            self.assertIn(f"data-message=\"We're interested in building a system similar to {p['name']} — \"", html)
+        # Shown even with no contact channel configured.
+        self.assertIn("3 systems shipped · CropDesk, TheDotProject, NEST", html)
+        self.assertIn('data-stage="Monitor 01 · CropDesk\n01 / 06"', html)
 
 
 @override_settings(SITE_URL="https://manavex.example")

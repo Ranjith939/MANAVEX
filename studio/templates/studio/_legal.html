@@ -1,0 +1,136 @@
+<!-- Legal: one native <dialog> opened by #privacy / #terms / #cookies (legal.js),
+     so reading a policy never reloads the 3D studio. Without JS it renders
+     inline at the end of the page with all three sections showing.
+     Every statement here describes what the code actually does — change the
+     code, change this text. -->
+<dialog id="legal" class="legal" aria-labelledby="legal-title">
+  <header class="legal__head">
+    <p id="legal-title" class="legal__badge">MANAVEX legal // compliance terminal</p>
+    <p class="legal__date">Last updated: October 2026</p>
+    <button type="button" class="chat__close" data-close-legal aria-label="Close the legal information">✕</button>
+  </header>
+  <nav class="legal__tabs" aria-label="Legal documents">
+    <a href="#privacy" data-legal-tab="privacy">01 // Privacy Policy</a>
+    <a href="#terms" data-legal-tab="terms">02 // Terms &amp; Conditions</a>
+    <a href="#cookies" data-legal-tab="cookies">03 // Cookie Policy &amp; Settings</a>
+  </nav>
+  <div class="legal__body">
+
+    <section data-legal-panel="privacy" aria-labelledby="legal-privacy-title">
+      <h2 id="legal-privacy-title">Privacy Policy</h2>
+      <p>This policy explains what personal data this website collects, why, and the rights you have over it under India's Digital Personal Data Protection Act, 2023 (DPDP Act) and, where it applies, the EU General Data Protection Regulation (GDPR).</p>
+
+      <h3>1. Who is responsible</h3>
+      <p>{{ company.legal_name }} ("{{ company.name }}", "we", "our", "us") is the Data Fiduciary (DPDP Act) and Data Controller (GDPR) for personal data collected through {% if site_url %}{{ site_url }}{% else %}this website{% endif %}.</p>
+
+      <h3>2. What we collect</h3>
+      <dl class="legal__dl">
+        <div><dt>Project inquiry data — you provide it</dt><dd>When you submit the <a href="#inquiry">project inquiry form</a> we collect your name, email address, company name (optional), the type of project and your project description. We use it only to evaluate your project, reply to you and prepare a proposal. It is stored in our database and sent to the studio's inbox by email.</dd></div>
+        <div><dt>MX-GUIDE studio AI questions</dt><dd>The questions you type into the MX-GUIDE assistant, with the recent turns of that conversation, are sent to our AI provider to produce an answer grounded in our published studio records. We do not store your questions or the answers, we do not sell them, and we do not use them to train AI models. Please don't enter sensitive personal data or confidential business information into the assistant; for anything confidential, ask us for an NDA first.</dd></div>
+        <div><dt>Technical data</dt><dd>Like any website, our hosting provider (Vercel) receives standard request data — IP address, browser user-agent and the page requested — and keeps operational logs. We use your IP address for a short time (up to one hour, in server memory) to rate-limit the inquiry form and the AI assistant against abuse. Whether your device can render the 3D studio is checked in your browser and never sent to us.</dd></div>
+        <div><dt>Analytics — only with your consent</dt><dd>If you allow analytics in <a href="#cookies">Cookie Settings</a>, Vercel Web Analytics counts anonymous page views and performance. It sets no cookies and does not identify you.</dd></div>
+      </dl>
+
+      <h3>3. Why we process it (lawful basis)</h3>
+      <ul class="outcomes">
+        <li><strong>Consent</strong> — submitting an inquiry, using the AI assistant, and optional analytics. You can withdraw consent at any time; withdrawal doesn't affect processing that already happened.</li>
+        <li><strong>Legitimate uses / legitimate interest and steps before a contract</strong> — replying to a business inquiry you sent us, keeping the site secure, and preventing abuse.</li>
+        <li><strong>Legal obligation</strong> — where the law requires us to keep or disclose information.</li>
+      </ul>
+
+      <h3>4. Who we share it with</h3>
+      <p>We never sell personal data. We share it only with the service providers that run this site, each bound by confidentiality and security obligations:</p>
+      <ul class="outcomes">
+        <li>Vercel — website hosting and cookieless analytics.</li>
+        <li>Our managed PostgreSQL database provider — stores project inquiries.</li>
+        <li>Anthropic — the AI model that answers MX-GUIDE questions.</li>
+        <li>Our email provider — delivers inquiry notifications to the studio inbox.</li>
+      </ul>
+      <p>These providers may process data on servers outside India, including in the United States. We transfer data only as permitted by the DPDP Act and, for visitors in the EU, with the safeguards the GDPR requires.</p>
+
+      <h3>5. Security and retention</h3>
+      <p>The site is served only over HTTPS (TLS encryption in transit), and access to inquiry records is limited to the MANAVEX team. We keep inquiry records only as long as we need them to respond to you and carry on the business conversation, or as long as the law requires, and then delete them.</p>
+
+      <h3>6. Your rights</h3>
+      <p>Under the DPDP Act and the GDPR you may:</p>
+      <ul class="outcomes">
+        <li>get a summary of the personal data we hold about you and how we use it;</li>
+        <li>have it corrected, completed, updated or erased;</li>
+        <li>withdraw consent at any time — for analytics, in <a href="#cookies">Cookie Settings</a>;</li>
+        <li>nominate someone to exercise these rights on your behalf if you die or become unable to;</li>
+        <li>have a grievance addressed by us and, if you are not satisfied, complain to the Data Protection Board of India (or, in the EU, your local data protection authority).</li>
+      </ul>
+      <p>This site is meant for businesses and adults; we don't knowingly collect data from children.</p>
+
+      <h3>7. Privacy and grievance contact</h3>
+      <div class="legal__contact">
+        <p><strong>Privacy &amp; Grievance Officer, {{ company.legal_name }}</strong></p>
+        {% if contact.email %}<p>Email: <a href="mailto:{{ contact.email }}?subject=Privacy%20request">{{ contact.email }}</a></p>{% endif %}
+        <p>Or use the <a href="#inquiry">project inquiry form</a> and choose "Something else". We will acknowledge your request and respond within the time the law requires.</p>
+      </div>
+    </section>
+
+    <section data-legal-panel="terms" aria-labelledby="legal-terms-title">
+      <h2 id="legal-terms-title">Terms &amp; Conditions</h2>
+
+      <h3>1. Using this website</h3>
+      <p>This website presents the engineering work of {{ company.legal_name }}: its portfolio ({% for p in projects %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% endfor %}), its team and its services. By using the site you accept these Terms. If you don't accept them, please don't use the site.</p>
+
+      <h3>2. Intellectual property</h3>
+      <p>The 3D studio and its models, the site's design, source code, copy and the {{ company.name }} name and mark belong to {{ company.legal_name }}. You may view and share links to the site; you may not copy, extract or reuse its assets without written permission.</p>
+      <p>Client names, trademarks and production systems shown here — including the builds for CropNow and ATEON Labs — belong to their respective owners and appear as portfolio case studies.</p>
+
+      <h3>3. The MX-GUIDE AI assistant</h3>
+      <p>MX-GUIDE's answers are generated by AI from our published studio records. They are for information only and are not a quote, an offer, a contract or an engineering warranty. AI can make mistakes; confirm anything important with the team.</p>
+      <p>You agree not to attempt prompt injection, automated scraping, request flooding or reverse engineering against the assistant, the 3D assets or the site's API endpoints, and not to use the site for anything unlawful.</p>
+
+      <h3>4. Inquiries are not engagements</h3>
+      <p>Sending a project inquiry does not create a client relationship or oblige either side. Paid engagements — software, AI, IoT hardware, cybersecurity — are governed by a separate written agreement (such as a Master Services Agreement and Statement of Work) and, where needed, a Non-Disclosure Agreement.</p>
+
+      <h3>5. No warranty; limitation of liability</h3>
+      <p>The site, including its interactive 3D and AI previews, is provided "as is" and "as available", without warranties of any kind, including uninterrupted or error-free availability. To the extent the law allows, {{ company.legal_name }} is not liable for any indirect or consequential loss arising from use of the site. Links to other sites are provided for convenience; we aren't responsible for their content.</p>
+
+      <h3>6. Changes</h3>
+      <p>We may update these Terms and the Privacy Policy; the date at the top shows the latest version.</p>
+
+      <h3>7. Governing law</h3>
+      <p>These Terms are governed by the laws of India. The courts of Karnataka, India have exclusive jurisdiction.</p>
+    </section>
+
+    <section data-legal-panel="cookies" aria-labelledby="legal-cookies-title">
+      <h2 id="legal-cookies-title">Cookie Policy &amp; Settings</h2>
+      <p>We keep browser storage to the minimum. There is no advertising, no tracking across sites and no third-party cookies.</p>
+
+      <form class="consent" data-consent-form>
+        <div class="consent__row">
+          <div><p class="consent__name">Strictly necessary <span class="tag">Always on</span></p><p>Protects the inquiry form and AI assistant from cross-site request forgery, and remembers your choice on this panel.</p></div>
+          <input type="checkbox" role="switch" checked disabled aria-label="Strictly necessary storage (always on)">
+        </div>
+        <div class="consent__row">
+          <div><p class="consent__name"><label for="consent-analytics">Analytics &amp; performance</label></p><p>Cookieless Vercel Web Analytics: anonymous counts of which pages and project monitors are viewed, and how fast the site loads. Off until you allow it.</p></div>
+          <input id="consent-analytics" name="analytics" type="checkbox" role="switch">
+        </div>
+        <div class="consent__save">
+          <button class="btn btn--primary btn--sm" type="submit">Save preferences</button>
+          <span class="tag tag--ok" role="status" data-consent-saved hidden>Preferences saved ✓</span>
+        </div>
+      </form>
+
+      <h3>What we store</h3>
+      <div class="legal__table">
+        <table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Purpose</th><th scope="col">Duration</th></tr></thead>
+          <tbody>
+            <tr><td>csrftoken</td><td>HTTP cookie (first-party)</td><td>Strictly necessary. Security token that protects the inquiry form and the AI assistant.</td><td>1 year</td></tr>
+            <tr><td>manavex_cookie_consent_v1</td><td>localStorage</td><td>Strictly necessary. Remembers your choice on this panel.</td><td>12 months, then we ask again</td></tr>
+            <tr><td>sessionid</td><td>HTTP cookie (first-party)</td><td>Strictly necessary. Set only for MANAVEX staff signed in to the site's admin; never for visitors.</td><td>Session</td></tr>
+            <tr><td>Vercel Web Analytics</td><td>Script — no cookies, no storage</td><td>Analytics. Loaded only if you allow analytics.</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>You can also clear or block cookies and site data in your browser settings; the site keeps working, though the inquiry form needs the security cookie to submit.</p>
+    </section>
+
+  </div>
+</dialog>
+<noscript><style>.legal { display: block; position: static; margin: 0 auto; max-height: none; } .legal__head .chat__close, .legal__tabs { display: none; }</style></noscript>

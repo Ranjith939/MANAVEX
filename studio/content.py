@@ -76,7 +76,7 @@ PROJECTS = [
     {
         "slug": "cropdesk",
         "metrics": ["14 field parameters", "4 languages", "Per-customer data scoping"],
-        "kind": "iot",
+        "kind": "software",
         "name": "CropDesk",
         "tagline": "Precision agriculture intelligence platform",
         "category": "IoT / AI / Agriculture",
@@ -217,6 +217,8 @@ PROJECTS = [
             "Decision support instead of manual field checks.",
         ],
         "link": "https://cropdesk.in",
+        # Monitor 04's CTA asks the guide instead of repeating Monitor 01's cropdesk.in link.
+        "ask": "Tell me about the NEST IoT hardware system — what it senses and how it powers CropDesk.",
         "team": [{"name": "Ranjith", "contribution": "Device registration, monitoring workflows and hardware–software integration."}],
     },
     {
@@ -393,6 +395,12 @@ TEAM = [
     },
 ]
 
+# Who we have shipped production systems for, read off the projects' own records.
+PARTNERS = [
+    {"name": "CropNow", "projects": [p["name"] for p in PROJECTS if p["context"] == "Built for CropNow"]},
+    {"name": "ATEON Labs", "projects": ["ATEON Labs"]},
+]
+
 FOUNDER = {
     "name": "Neeraja",
     "role": "Founder",
@@ -435,6 +443,7 @@ def contact():
         "github": settings.MANAVEX_GITHUB_URL,
         "call": settings.MANAVEX_CALL_URL,
         "location": "India (IST)",
+        "response": "",  # e.g. "< 24h" — shown only once the team commits to it
     }
 
 
