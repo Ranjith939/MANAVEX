@@ -15,6 +15,14 @@ COMPANY = {
     "name": "MANAVEX",
     "legal_name": "MANAVEX Software Solutions",
     "headline": "We Build Technology That Matters.",
+    "positioning": "An engineering studio building full-stack software, agentic AI, and connected IoT systems.",
+    "title": "MANAVEX | Full-Stack Software, AI & IoT Engineering Studio",
+    "description": (
+        "MANAVEX is a multidisciplinary engineering studio building full-stack web platforms, "
+        "agentic AI systems, connected IoT hardware, and interactive 3D experiences."
+    ),
+    # Only documented clients: CropDesk, NEST and TheDotProject were built for CropNow.
+    "proof": ["Production builds for CropNow", "AgTech", "EdTech", "IoT"],
     "summary": (
         "Software, AI, IoT, cybersecurity and digital experiences — designed and "
         "built by a multidisciplinary technology team."
@@ -34,15 +42,30 @@ COMPANY = {
 }
 
 SERVICES = [
-    {"name": "Full-stack development", "detail": "Web platforms, dashboards, APIs and databases."},
-    {"name": "AI / ML", "detail": "Model development, evaluation and integration into software."},
-    {"name": "Agentic AI & chatbots", "detail": "Conversational flows, tool-connected agents and AI features."},
-    {"name": "IoT", "detail": "Field devices connected to cloud APIs and real-time dashboards."},
-    {"name": "Embedded systems", "detail": "Hardware–software integration and device prototypes."},
-    {"name": "Cybersecurity", "detail": "Infrastructure security, access control and reliable releases."},
-    {"name": "3D / visualization", "detail": "3D modelling, rendering and interactive 3D on the web."},
-    {"name": "Custom software", "detail": "Software built around your process, from plan to deployment."},
-    {"name": "R&D / prototyping", "detail": "Turning an idea into a working prototype you can test."},
+    {
+        "name": "Full-stack web & 3D platforms",
+        "detail": "Web platforms, dashboards, APIs and databases, custom software built around your process, and interactive 3D on the web.",
+        "tags": ["Full-stack development", "Custom software", "3D / visualization"],
+        "kind": "software",
+    },
+    {
+        "name": "Applied & agentic AI",
+        "detail": "Model development, evaluation and integration, conversational flows and tool-connected agents.",
+        "tags": ["AI / ML", "Agentic AI & chatbots"],
+        "kind": "ai",
+    },
+    {
+        "name": "IoT & embedded systems",
+        "detail": "Field devices connected to cloud APIs and real-time dashboards, hardware–software integration and device prototypes.",
+        "tags": ["IoT", "Embedded systems", "R&D / prototyping"],
+        "kind": "iot",
+    },
+    {
+        "name": "Cloud & cybersecurity",
+        "detail": "Cloud setup and hosting, infrastructure security, access control, backups and reliable releases.",
+        "tags": ["Cybersecurity", "Cloud", "Deployment"],
+        "kind": "security",
+    },
 ]
 
 CAPABILITIES = ["Software", "AI / ML", "IoT", "Cybersecurity", "3D / Visualization", "R&D"]
@@ -52,6 +75,8 @@ CAPABILITIES = ["Software", "AI / ML", "IoT", "Cybersecurity", "3D / Visualizati
 PROJECTS = [
     {
         "slug": "cropdesk",
+        "metrics": ["14 field parameters", "4 languages", "Per-customer data scoping"],
+        "kind": "iot",
         "name": "CropDesk",
         "tagline": "Precision agriculture intelligence platform",
         "category": "IoT / AI / Agriculture",
@@ -78,7 +103,7 @@ PROJECTS = [
             "An AI assistant that answers from the customer's own scoped data.",
             "Available in English, Telugu, Hindi and Kannada.",
         ],
-        "link": "https://crop.cropdesk.in",
+        "link": "https://cropdesk.in",
         # Monitor 01 opens into cropdesk.in itself: frames of its story with the
         # site's headlines removed (tools/capture_cropdesk.py), and this copy in
         # their place. It replaces the five case-study panels for this project.
@@ -107,6 +132,8 @@ PROJECTS = [
     },
     {
         "slug": "ateon-labs",
+        "metrics": [],
+        "kind": "software",
         "name": "ATEON Labs",
         "tagline": "",
         "category": "",
@@ -129,6 +156,8 @@ PROJECTS = [
     },
     {
         "slug": "the-dot-project",
+        "metrics": ["Django 5.2 + HTMX", "Razorpay payments", "Three.js device story"],
+        "kind": "software",
         "name": "TheDotProject",
         "tagline": "Turning experience into accessible knowledge",
         "category": "EdTech / Full-Stack",
@@ -161,6 +190,8 @@ PROJECTS = [
     },
     {
         "slug": "nest",
+        "metrics": ["14 parameters", "4 physical domains", "Around-the-clock sensing"],
+        "kind": "iot",
         "name": "NEST",
         "tagline": "Turning a physical farm into a living data system",
         "category": "IoT / Agriculture",
@@ -190,6 +221,8 @@ PROJECTS = [
     },
     {
         "slug": "housemax",
+        "metrics": ["Natural-language input", "OpenAI API", "Built and deployed"],
+        "kind": "ai",
         "name": "HOUSEMAX",
         "tagline": "AI that turns a room into a design problem",
         "category": "AI / Full-Stack / Product",
@@ -219,10 +252,12 @@ PROJECTS = [
     },
     {
         "slug": "aqua-nest",
+        "metrics": ["6 water & air parameters", "ESP32 + AWS IoT Core", "≈ ₹20,000 prototype"],
+        "kind": "iot",
         "name": "Aqua Nest",
         "tagline": "Monitor the water. Understand the farm. Predict the future",
-        "category": "IoT / AI / Cloud — experimental",
-        "context": "Academic project",
+        "category": "IoT / AI / Cloud — R&D prototype",
+        "context": "",
         "accent": "#3FA9D6",
         "visual": "aquanest",
         "problem": "Pond water conditions change beneath the surface, where they are hard to see until they become a problem.",
@@ -251,6 +286,7 @@ PROJECTS = [
 TEAM = [
     {
         "slug": "jaswant",
+        "links": {"github": "", "linkedin": "", "portfolio": ""},
         "name": "Jaswant",
         "role": "CEO; Lead, Product and Engineering; Co-Lead, Technology",
         "headline": "CEO • Product • Engineering • Technology",
@@ -273,6 +309,7 @@ TEAM = [
     },
     {
         "slug": "ranjith",
+        "links": {"github": "", "linkedin": "", "portfolio": ""},
         "name": "Ranjith",
         "role": "Co-Founder; CTO; Lead, Technology; Co-Lead, Product and Engineering",
         "headline": "CTO • Full-Stack • Technology • 3D",
@@ -286,7 +323,7 @@ TEAM = [
             "Application architecture, integrations and reusable components",
             "3D modelling, 3D rendering and 3D experiences in products",
             "Code quality, performance, security and maintainability",
-            "Deployment readiness and infrastructure coordination with sumant",
+            "Deployment readiness and infrastructure coordination with Sumant",
             "Technical budgeting and infrastructure/software cost planning",
         ],
         "specialties": ["Technology", "Full-Stack Development", "Architecture", "3D Modelling", "3D Rendering"],
@@ -295,7 +332,8 @@ TEAM = [
     },
     {
         "slug": "sumant",
-        "name": "sumant",
+        "links": {"github": "", "linkedin": "", "portfolio": ""},
+        "name": "Sumant",
         "role": "Chief of Systems Reliability & Security",
         "headline": "Security • Infrastructure • Reliability • Deployment",
         "accent": "#4CFF9A",
@@ -314,6 +352,7 @@ TEAM = [
     },
     {
         "slug": "charith",
+        "links": {"github": "", "linkedin": "", "portfolio": ""},
         "name": "Charith",
         "role": "AI & Machine Learning Lead",
         "headline": "AI/ML • Model Development • Evaluation • AI Integration",
@@ -334,6 +373,7 @@ TEAM = [
     },
     {
         "slug": "vignesh",
+        "links": {"github": "", "linkedin": "", "portfolio": ""},
         "name": "Anumula Vignesh",
         "role": "Agentic AI & Chatbot Developer",
         "headline": "Agentic AI • Chatbots • AI Applications • Integrations",
@@ -361,7 +401,7 @@ FOUNDER = {
 
 SHARED = [
     {"pair": "Jaswant + Ranjith", "area": "Product", "detail": "Product planning and engineering decisions"},
-    {"pair": "Ranjith + sumant", "area": "Technology", "detail": "Technical deployment readiness and infrastructure coordination"},
+    {"pair": "Ranjith + Sumant", "area": "Technology", "detail": "Technical deployment readiness and infrastructure coordination"},
     {"pair": "Charith + Vignesh", "area": "AI / ML", "detail": "AI/ML and agentic AI features"},
     {"pair": "Everyone", "area": "Delivery", "detail": "Estimate work, communicate progress, review quality, raise risks early"},
 ]
@@ -369,7 +409,7 @@ SHARED = [
 FAQS = [
     {"q": "How can I start a project with you?", "a": "Use the project inquiry form at the end of this page (or the Start a Project button). Tell us what you want to build; the team replies to your email."},
     {"q": "Can you build a custom AI application?", "a": "Yes. Charith leads AI and machine-learning model development and evaluation; Vignesh builds agentic AI, chatbots, conversational flows and tool integrations; the rest of the team builds the software around them."},
-    {"q": "Who handles cybersecurity?", "a": "sumant, Chief of Systems Reliability & Security: cybersecurity, infrastructure security, cloud setup, deployment, hosting, backups, recovery and access control."},
+    {"q": "Who handles cybersecurity?", "a": "Sumant, Chief of Systems Reliability & Security: cybersecurity, infrastructure security, cloud setup, deployment, hosting, backups, recovery and access control."},
 ]
 
 SUGGESTED_QUESTIONS = [
@@ -392,6 +432,9 @@ def contact():
         "whatsapp": whatsapp,
         "whatsapp_url": f"https://wa.me/{whatsapp}" if whatsapp else "",
         "linkedin": settings.MANAVEX_LINKEDIN_URL,
+        "github": settings.MANAVEX_GITHUB_URL,
+        "call": settings.MANAVEX_CALL_URL,
+        "location": "India (IST)",
     }
 
 

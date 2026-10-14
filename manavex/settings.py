@@ -155,6 +155,8 @@ DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="MANAVEX <noreply@loca
 MANAVEX_CONTACT_EMAIL = config("MANAVEX_CONTACT_EMAIL", default="")
 MANAVEX_WHATSAPP = config("MANAVEX_WHATSAPP", default="")
 MANAVEX_LINKEDIN_URL = config("MANAVEX_LINKEDIN_URL", default="")
+MANAVEX_GITHUB_URL = config("MANAVEX_GITHUB_URL", default="")
+MANAVEX_CALL_URL = config("MANAVEX_CALL_URL", default="")  # Cal.com / Calendly booking link
 SITE_URL = config("SITE_URL", default="")  # absolute origin for Open Graph, e.g. https://manavex.com
 # Vercel sets VERCEL=1; its Web Analytics script only exists on Vercel deployments.
 VERCEL_ANALYTICS = config("VERCEL", default=False, cast=bool)

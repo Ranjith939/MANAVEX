@@ -131,3 +131,61 @@ const spy = new IntersectionObserver((entries) => {
   }
 }, { rootMargin: '-50% 0px -50% 0px' });
 chapters.forEach((c) => spy.observe(c));
+
+// ------------------------------------------------------ project inquiry
+// Anything marked [data-scope] (monitor and service CTAs, the AI guide's
+// follow-up chip) jumps to the form with the category chosen and, if the
+// visitor hasn't written anything of their own, a one-line starting point.
+const inquiry = document.getElementById('inquiry');
+if (inquiry) {
+  const field = (name) => inquiry.elements.namedItem(name);
+  let prefill = '';
+  document.addEventListener('click', (e) => {
+    const cta = e.target.closest('[data-scope]');
+    if (!cta) return;
+    e.preventDefault();
+    document.getElementById('ai-dialog')?.close();
+    if (cta.dataset.kind) field('kind').value = cta.dataset.kind;
+    const message = field('message');
+    if (cta.dataset.message && (!message.value.trim() || message.value === prefill)) {
+      message.value = prefill = cta.dataset.message;
+    }
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    inquiry.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+    field('name').focus({ preventScroll: true });
+  });
+
+  // Validate in the browser first (the server re-checks), then show progress.
+  const submit = inquiry.querySelector('[type=submit]');
+  const label = submit.textContent;
+  inquiry.addEventListener('submit', (e) => {
+    if (!inquiry.checkValidity()) {
+      e.preventDefault();
+      inquiry.reportValidity();
+      return;
+    }
+    submit.disabled = true;
+    submit.textContent = submit.dataset.busy;
+    inquiry.setAttribute('aria-busy', 'true');
+  });
+  // Coming back via the back button restores the page as it was left.
+  addEventListener('pageshow', () => {
+    submit.disabled = false;
+    submit.textContent = label;
+    inquiry.removeAttribute('aria-busy');
+  });
+}
+
+for (const btn of document.querySelectorAll('[data-copy]')) {
+  const label = btn.textContent;
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(btn.dataset.copy);
+      btn.textContent = 'Copied ✓';
+    } catch {
+      btn.textContent = 'Selected — copy it';
+      getSelection().selectAllChildren(btn.previousElementSibling);
+    }
+    setTimeout(() => (btn.textContent = label), 2000);
+  });
+}

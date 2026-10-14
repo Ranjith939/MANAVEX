@@ -60,6 +60,47 @@ class LandingTests(TestCase):
         html = self.client.get(reverse("studio:landing")).content.decode()
         self.assertIn("mailto:hello@example.com", html)
         self.assertIn("https://wa.me/919876543210", html)
+        self.assertIn('data-copy="hello@example.com"', html)
+
+    def test_call_booking_only_when_configured(self):
+        url = reverse("studio:landing")
+        self.assertNotIn("discovery call", self.client.get(url).content.decode())
+        with override_settings(MANAVEX_CALL_URL="https://cal.com/manavex/15min"):
+            self.assertIn('href="https://cal.com/manavex/15min"', self.client.get(url).content.decode())
+
+    def test_seo_metadata(self):
+        html = unescape(self.client.get(reverse("studio:landing")).content.decode())
+        self.assertIn(f"<title>{content.COMPANY['title']}</title>", html)
+        self.assertIn(f'<meta name="description" content="{content.COMPANY["description"]}">', html)
+        self.assertIn('name="twitter:card" content="summary_large_image"', html)
+
+    def test_every_cta_preselects_a_real_inquiry_kind(self):
+        html = self.client.get(reverse("studio:landing")).content.decode()
+        kinds = {k for k, _ in Inquiry.Kind.choices}
+        for item in content.PROJECTS + content.SERVICES:
+            self.assertIn(item["kind"], kinds)
+            self.assertIn(f'data-kind="{item["kind"]}"', html)
+
+    def test_metric_pills_and_names(self):
+        html = unescape(self.client.get(reverse("studio:landing")).content.decode())
+        for p in content.PROJECTS:
+            for m in p["metrics"]:
+                self.assertIn(f"<li>{m}</li>", html)
+        self.assertIn("Ranjith + Sumant", html)
+        self.assertNotIn("sumant</", html)
+
+
+@override_settings(SITE_URL="https://manavex.example")
+class CrawlerFileTests(TestCase):
+    def test_robots_points_to_sitemap(self):
+        body = self.client.get("/robots.txt").content.decode()
+        self.assertIn("Disallow: /admin/", body)
+        self.assertIn("Sitemap: https://manavex.example/sitemap.xml", body)
+
+    def test_sitemap_lists_the_page(self):
+        res = self.client.get("/sitemap.xml")
+        self.assertEqual(res["Content-Type"], "application/xml")
+        self.assertIn("<loc>https://manavex.example/</loc>", res.content.decode())
 
 
 class AskTests(TestCase):
@@ -143,7 +184,7 @@ class ClaudeGuideTests(TestCase):
         with mock.patch("anthropic.resources.beta.messages.Messages.create", side_effect=err):
             result = assistant.answer("Who handles cybersecurity?")
         self.assertEqual(result["source"], "local")
-        self.assertIn("sumant", result["answer"])
+        self.assertIn("Sumant", result["answer"])
 
 
 class LocalAnswerTests(TestCase):

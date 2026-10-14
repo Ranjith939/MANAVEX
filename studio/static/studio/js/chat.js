@@ -2,6 +2,16 @@
 // and focus return for free; the log is an aria-live region.
 const MAX_HISTORY = 12;
 
+// The inquiry form category (models.Inquiry.Kind) a question is most likely
+// about; first match wins, anything else is custom software.
+const KINDS = [
+  ['3d', /\b3d\b|three\.?js|webgl|render/i],
+  ['iot', /iot|sensor|esp32|embedded|hardware|device|nest|aqua|cropdesk|farm|field/i],
+  ['ai', /\bai\b|machine learning|\bml\b|agent|chatbot|\bllm|model|housemax/i],
+  ['security', /secur|cyber|infrastructure|cloud|deploy|hosting|backup/i],
+];
+const kindOf = (q) => (KINDS.find(([, re]) => re.test(q)) || ['software'])[0];
+
 export function initChat() {
   const dialog = document.getElementById('ai-dialog');
   if (!dialog) return;
@@ -43,6 +53,18 @@ export function initChat() {
         add(body.error || 'Something went wrong. Please try again.', 'ai').classList.add('msg--err');
       } else {
         add(body.answer, 'ai');
+        // Conversion bridge: the latest answer offers to turn the question
+        // into a project inquiry (handled by [data-scope] in landing.js).
+        log.querySelector('.msg__scope')?.remove();
+        const scope = document.createElement('button');
+        scope.type = 'button';
+        scope.className = 'msg__scope';
+        scope.dataset.scope = '';
+        scope.dataset.kind = kindOf(question);
+        scope.dataset.message = `Following up on my question to your studio guide: ${question}`;
+        scope.textContent = 'Scope a project like this →';
+        log.append(scope);
+        log.scrollTop = log.scrollHeight;
         history.push({ role: 'user', content: question }, { role: 'assistant', content: body.answer });
       }
     } catch {

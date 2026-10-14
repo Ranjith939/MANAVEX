@@ -11,7 +11,7 @@ from django import forms
 from django.conf import settings
 from django.core.cache import cache
 from django.core.mail import send_mail
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.urls import reverse
@@ -59,13 +59,14 @@ def _throttled(request, scope, limit_window):
 
 
 def _structured_data():
-    """schema.org Organization, safe to drop into a <script> element."""
+    """schema.org Organization + ProfessionalService, safe to drop into a <script> element."""
     data = {
         "@context": "https://schema.org",
-        "@type": "Organization",
+        "@type": ["Organization", "ProfessionalService"],
         "name": content.COMPANY["legal_name"],
         "alternateName": content.COMPANY["name"],
-        "description": content.COMPANY["summary"],
+        "description": content.COMPANY["description"],
+        "knowsAbout": [t for s in content.SERVICES for t in s["tags"]],
         "founder": {"@type": "Person", "name": content.FOUNDER["name"]},
         "employee": [{"@type": "Person", "name": m["name"], "jobTitle": m["role"]} for m in content.TEAM],
     }
@@ -73,6 +74,9 @@ def _structured_data():
         data["url"] = settings.SITE_URL + "/"
     if settings.MANAVEX_CONTACT_EMAIL:
         data["email"] = settings.MANAVEX_CONTACT_EMAIL
+    same_as = [u for u in (settings.MANAVEX_LINKEDIN_URL, settings.MANAVEX_GITHUB_URL) if u]
+    if same_as:
+        data["sameAs"] = same_as
     raw = json.dumps(data, ensure_ascii=False)
     # Escape <, > and & as JSON unicode escapes so the payload cannot close the script tag.
     return mark_safe(raw.translate({ord(c): f"{chr(92)}u{ord(c):04x}" for c in "<>&"}))
@@ -126,6 +130,23 @@ def _render_landing(request, form=None, status=200):
 @require_GET
 def landing(request):
     return _render_landing(request)
+
+
+# One page, so robots.txt and sitemap.xml are a few lines each. The sitemap
+# needs an absolute origin; without SITE_URL there is nothing honest to list.
+@require_GET
+def robots_txt(request):
+    lines = ["User-agent: *", "Disallow: /admin/", "Disallow: /ask/", "Disallow: /inquiry/"]
+    if settings.SITE_URL:
+        lines.append(f"Sitemap: {settings.SITE_URL}/sitemap.xml")
+    return HttpResponse("\n".join(lines) + "\n", content_type="text/plain")
+
+
+@require_GET
+def sitemap_xml(request):
+    url = f"<url><loc>{settings.SITE_URL}/</loc></url>" if settings.SITE_URL else ""
+    body = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{url}</urlset>\n'
+    return HttpResponse(body, content_type="application/xml")
 
 
 @require_POST

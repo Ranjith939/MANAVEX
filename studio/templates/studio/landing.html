@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{{ company.name }} — {{ company.headline }}</title>
-<meta name="description" content="{{ company.summary }}">
+<title>{{ company.title }}</title>
+<meta name="description" content="{{ company.description }}">
 <meta name="theme-color" content="#0b0c0e">
 <meta property="og:type" content="website">
-<meta property="og:title" content="{{ company.name }} — {{ company.headline }}">
-<meta property="og:description" content="{{ company.summary }}">
+<meta property="og:site_name" content="{{ company.name }}">
+<meta property="og:title" content="{{ company.title }}">
+<meta property="og:description" content="{{ company.description }}">
 {% if site_url %}<meta property="og:url" content="{{ site_url }}/">
 <meta property="og:image" content="{{ site_url }}{% static 'studio/img/og.jpg' %}">
 <link rel="canonical" href="{{ site_url }}/">{% endif %}
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ company.title }}">
+<meta name="twitter:description" content="{{ company.description }}">
 <link rel="icon" href="{% static 'studio/img/mark.svg' %}" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -87,7 +90,15 @@
        the camera reaches that pose; between markers it interpolates. -->
   <section id="enter" class="hero" aria-labelledby="hero-title">
     <span class="cam" data-cam="hero" aria-hidden="true"></span>
-    <h1 id="hero-title" class="hero__brand">{{ company.name }}</h1>
+    <div class="hero__lead">
+      <h1 id="hero-title" class="hero__brand">{{ company.name }}</h1>
+      <p class="hero__sub">{{ company.positioning }}</p>
+      <div class="actions">
+        <a class="btn btn--primary" href="#contact">Start a project</a>
+        <a class="btn btn--ghost" href="#projects">Explore the builds <span aria-hidden="true">↓</span></a>
+      </div>
+      <p class="proof"><span class="sr-only">Track record: </span>{% for item in company.proof %}<span>{{ item }}</span>{% endfor %}</p>
+    </div>
     <span class="cam" data-cam="wall" aria-hidden="true"></span>
   </section>
 
@@ -111,6 +122,7 @@
       {% if p.tagline %}<p class="case__tagline">{{ p.tagline }}</p>{% endif %}
       {% if p.visual %}<canvas class="fallback-screen" data-visual="{{ p.visual }}" data-accent="{{ p.accent }}" width="640" height="360" role="img" aria-label="Animated preview of {{ p.name }}"></canvas>
       {% else %}<img class="fallback-screen" src="{% static p.tour.screen %}" alt="{{ p.name }}'s home page" width="1280" height="720">{% endif %}
+      {% if p.metrics %}<ul class="metrics" aria-label="Key facts">{% for m in p.metrics %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
       {% if p.technologies %}<ul class="chips" aria-label="Technology">{% for t in p.technologies|slice:":5" %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
     </header>
 
@@ -179,6 +191,7 @@
       {% if p.tour %}{# the tour ends on its own link #}
       {% elif p.link %}<a class="btn btn--primary" href="{{ p.link }}" target="_blank" rel="noopener">Explore {{ p.name }} <span aria-hidden="true">→</span><span class="sr-only"> (opens in a new tab)</span></a>
       {% else %}<button class="btn btn--primary" type="button" data-open-ai data-question="Tell me about {{ p.name }}.">Ask our AI about {{ p.name }} <span aria-hidden="true">→</span></button>{% endif %}
+      <a class="btn btn--ghost" href="#inquiry" data-scope data-kind="{{ p.kind }}" data-message="We'd like to build a system similar to {{ p.name }}.">Build a similar system <span aria-hidden="true">→</span></a>
       {% if not forloop.last %}<a class="btn btn--ghost" href="#project-{{ p.next }}">Next monitor ↓</a>{% else %}<a class="btn btn--ghost" href="#team">Meet the team ↓</a>{% endif %}
     </footer>
 
@@ -225,6 +238,11 @@
         </details>
         <ul class="chips">{% for s in m.specialties %}<li>{{ s }}</li>{% endfor %}</ul>
         <p class="member__desk"><span aria-hidden="true">◇</span> On the desk: {{ m.desk }}</p>
+        {% if m.links.github or m.links.linkedin or m.links.portfolio %}<ul class="links">
+          {% if m.links.github %}<li><a href="{{ m.links.github }}" target="_blank" rel="noopener">GitHub<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
+          {% if m.links.linkedin %}<li><a href="{{ m.links.linkedin }}" target="_blank" rel="noopener">LinkedIn<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
+          {% if m.links.portfolio %}<li><a href="{{ m.links.portfolio }}" target="_blank" rel="noopener">Portfolio<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
+        </ul>{% endif %}
       </div>
       <span class="cam" data-cam="desk:{{ forloop.counter0 }}" aria-hidden="true"></span>
       <div class="travel travel--short" aria-hidden="true"></div>
@@ -248,7 +266,12 @@
     <div class="panel panel--wide">
       <p class="eyebrow">What we build for clients</p>
       <h2 id="services-title">Services</h2>
-      <ul class="service-grid">{% for s in services %}<li><strong>{{ s.name }}</strong><span>{{ s.detail }}</span></li>{% endfor %}</ul>
+      <ul class="service-grid">{% for s in services %}<li>
+        <p class="kicker">{{ forloop.counter|stringformat:"02d" }}</p>
+        <strong>{{ s.name }}</strong><span>{{ s.detail }}</span>
+        <ul class="chips" aria-label="Includes">{% for t in s.tags %}<li>{{ t }}</li>{% endfor %}</ul>
+        <a class="pillar__cta" href="#inquiry" data-scope data-kind="{{ s.kind }}">Scope a project<span class="sr-only"> in {{ s.name }}</span> <span aria-hidden="true">→</span></a>
+      </li>{% endfor %}</ul>
       <h3 class="kicker">Our approach</h3>
       <ol class="approach">{% for a in company.approach %}<li>{{ a }}</li>{% endfor %}</ol>
     </div>
@@ -272,13 +295,20 @@
     <span class="cam" data-cam="exit" data-light="1" aria-hidden="true"></span>
     <div class="contact__inner">
       <h2 id="contact-title">Have an idea?<br><em>Let's build it.</em></h2>
-      <div class="actions">
-        <a class="btn btn--primary" href="#inquiry">Start a Project</a>
-        {% if contact.email %}<a class="btn btn--ghost" href="mailto:{{ contact.email }}">Email {{ contact.email }}</a>{% endif %}
-        {% if contact.whatsapp_url %}<a class="btn btn--ghost" href="{{ contact.whatsapp_url }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
-        {% if contact.linkedin %}<a class="btn btn--ghost" href="{{ contact.linkedin }}" target="_blank" rel="noopener">LinkedIn</a>{% endif %}
-        <a class="btn btn--ghost" href="#projects">View Projects</a>
-      </div>
+      <div class="contact__grid">
+      {% if contact.email or contact.call or contact.whatsapp_url or contact.linkedin %}<aside class="direct" aria-labelledby="direct-title">
+        <h3 id="direct-title" class="kicker">Talk to the team directly</h3>
+        {% if contact.email %}<div class="direct__email">
+          <a href="mailto:{{ contact.email }}">{{ contact.email }}</a>
+          <button class="btn btn--ghost btn--sm" type="button" data-copy="{{ contact.email }}">Copy email</button>
+        </div>{% endif %}
+        <div class="actions">
+          {% if contact.call %}<a class="btn btn--primary" href="{{ contact.call }}" target="_blank" rel="noopener">Book a 15-min discovery call <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
+          {% if contact.whatsapp_url %}<a class="btn btn--ghost" href="{{ contact.whatsapp_url }}" target="_blank" rel="noopener">WhatsApp<span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
+          {% if contact.linkedin %}<a class="btn btn--ghost" href="{{ contact.linkedin }}" target="_blank" rel="noopener">LinkedIn<span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
+        </div>
+        <p class="badge"><span class="led" aria-hidden="true"></span>{{ contact.location }}</p>
+      </aside>{% endif %}
 
       <form id="inquiry" class="inquiry" method="post" action="{% url 'studio:inquiry' %}" aria-labelledby="inquiry-title" novalidate>
         {% csrf_token %}
@@ -309,8 +339,9 @@
           {% if form.message.errors %}<p class="err" id="err-message">{{ form.message.errors|join:" " }}</p>{% endif %}
         </div>
         <div class="hp" aria-hidden="true"><label for="id_website">Website</label><input id="id_website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-        <button class="btn btn--primary" type="submit">Send inquiry</button>
+        <button class="btn btn--primary" type="submit" data-busy="Sending…">Send inquiry</button>
       </form>
+      </div>
     </div>
     <span class="cam" data-cam="exit" data-light="1" aria-hidden="true"></span>
   </section>
@@ -318,6 +349,18 @@
 
 <footer class="foot">
   <p>© {% now "Y" %} {{ company.legal_name }}</p>
+  <nav aria-label="Footer">
+    <ul class="foot__links">
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#team">Team</a></li>
+      <li><a href="#services">Services</a></li>
+      <li><a href="#ai">Ask AI</a></li>
+      <li><a href="#contact">Contact</a></li>
+      {% if contact.github %}<li><a href="{{ contact.github }}" target="_blank" rel="noopener">GitHub<span class="sr-only"> (opens in a new tab)</span></a></li>{% endif %}
+      {% if contact.linkedin %}<li><a href="{{ contact.linkedin }}" target="_blank" rel="noopener">LinkedIn<span class="sr-only"> (opens in a new tab)</span></a></li>{% endif %}
+      {% if contact.email %}<li><a href="mailto:{{ contact.email }}">Email</a></li>{% endif %}
+    </ul>
+  </nav>
   <p><a href="#enter">Back to the entrance ↑</a></p>
 </footer>
 
