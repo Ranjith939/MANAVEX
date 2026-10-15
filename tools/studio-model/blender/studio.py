@@ -50,6 +50,33 @@ for i, o in enumerate(set(scene.objects) - before):
     if o.type == 'MESH':
         o.name = o.data.name = f'Mesh_{9000 + i}'
 
+# ------------------------------------------------------- role props (desks 2–4)
+# tools/props-model/build/props.glb, modelled in Blender (props-model/props.py).
+# Each prop root goes under its desk at a free spot — desk-local three.js (x, z)
+# on the 0.75 m top — turned so its front (-Y) faces that desk's camera
+# (scene.js poses desk:k, at three.js (0.5, ·, 2.2) in the desk's frame).
+PROPS = {
+    'prop_nas': ('desk_2', 0.64, 0.06),     # Sumant
+    'prop_router': ('desk_2', 0.25, -0.33),
+    'prop_gpu': ('desk_3', 0.55, 0.24),     # Charith
+    'prop_robot': ('desk_4', 0.62, 0.15),   # Vignesh
+}
+before = set(scene.objects)
+bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(__file__), '../../props-model/build/props.glb'))
+added = set(scene.objects) - before
+for o in added:
+    spec = PROPS.get(o.name.split('.')[0])
+    if spec and not o.parent:
+        desk, x, z = spec
+        o.parent = objs[desk]
+        o.location = P(x, 0.75, z)
+        dx, dy = 0.5 - x, -2.2 + z  # Blender-plane vector to the desk camera
+        o.rotation_mode = 'XYZ'
+        o.rotation_euler = (0, 0, math.atan2(dx, -dy))
+assert all(any(o.name.split('.')[0] == n for o in added) for n in PROPS), 'a role prop is missing from props.glb'
+for i, o in enumerate(o for o in added if o.type == 'MESH'):
+    o.name = o.data.name = f'Mesh_{9700 + i}'
+
 # The KYRDA ICON helmet (tools/helmet-model/build/helmet.glb) stands where the
 # photo's bottle was, turned towards the chair. It skips the bake (its ~60k
 # curved faces crashed the 2 GB GPU) and is lit live by scene.js's lights and
@@ -78,7 +105,7 @@ for i, o in enumerate(unbaked):
 # Runtime-textured surfaces (scene.js swaps their material for a canvas or a
 # photo), meshes with their own texture (desk.glb's screens, which
 # keep UV0 for it) and pure emitters need no lightmap; everything else gets one.
-RUNTIME = ('proj_screen_', 'desk_screen', 'ai_screen', 'founder_screen', 'board_screen', 'window_view', 'laptop_screen', 'desk_frame_', 'led_desk_')
+RUNTIME = ('proj_screen_', 'desk_screen', 'ai_screen', 'board_screen', 'window_view', 'neon_sign', 'sketch_', 'laptop_screen', 'table_screen_', 'desk_frame_', 'led_desk_')
 def emitter(m):  # unlit (no Principled BSDF on import), or black + emissive
     b = m.node_tree.nodes.get('Principled BSDF')
     return not b or (b.inputs['Emission Strength'].default_value > 0 and max(b.inputs['Base Color'].default_value[:3]) == 0)

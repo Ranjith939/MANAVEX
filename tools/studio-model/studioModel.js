@@ -15,8 +15,11 @@
 //   cradle_l / cradle_r     Newton's cradle end balls the site swings (Ranjith)
 //   board_screen            roadmap board beside the last desk (all projects)
 //   window_view             night city behind the right-wall windows
+//   neon_sign               MANAVEX neon on the left wall
+//   sketch_0..1             Ranjith's 3D-design sketches
+//   desk_screen2_1          Ranjith's second monitor
 //   laptop_screen           Jaswant's MacBook screen (screenshot applied at runtime)
-//   founder / founder_screen
+//   table_screen_0..5       laptops on the meeting table, each cabled to (and mirroring) proj_screen_k
 //   ai_kiosk / ai_screen / ai_ring
 //   exit_door / exit_glow
 // Screen sizes here must match SCREEN_SIZE in scene.js.
@@ -52,9 +55,10 @@ export class StudioModel {
     this.#room();
     this.#projectWall();
     DESKS.forEach((d, k) => this.#desk(d, k));
-    this.#founder();
+    this.#meetingTable();
     this.#kiosk();
     this.#exit();
+    this.#neonSign();
     this.#windows();
     this.#dressing();
   }
@@ -89,6 +93,12 @@ export class StudioModel {
 
   #cyl(rt, rb, h, mat, parent, pos, rot, name, seg = 24) {
     return this.#mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat, parent, pos, rot, name);
+  }
+
+  // A cable through the given points (desk-local or group-local), as a thin tube.
+  #cable(parent, pts, r = 0.005) {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+    return this.#mesh(new THREE.TubeGeometry(curve, 40, r, 6), this.mats.plastic_dark, parent);
   }
 
   #screen(w, h, parent, pos, rot, name) {
@@ -145,6 +155,7 @@ export class StudioModel {
     this.#mat('sticky_d', 0x7fb2f0, { roughness: 0.9 });
     this.#mat('model_print', 0xd8d2c4, { roughness: 0.5, flatShading: true });
     this.#mat('frame_wood', 0x2c241c, { roughness: 0.6 });
+    this.#mat('cable_light', 0xbfc3c8, { roughness: 0.5 });
     this.#glow('led_warm', 0xffb46b, 2.2);
     this.#glow('led_cool', 0x6fd3ff, 2.4);
     this.#glow('ceil_panel', 0xfff3e0, 1.6);
@@ -203,6 +214,16 @@ export class StudioModel {
       this.#box(1.6, 0.02, 0.4, M.ceil_panel, g, [x, h - 0.06, z]);
     });
 
+    // Ceiling services: square AC diffusers between the light panels, smoke detectors.
+    [[-1.75, -0.8], [1.75, -0.8], [-1.75, 3.6], [1.75, 3.6], [0, 6.8]].forEach(([x, z]) => {
+      this.#box(0.6, 0.02, 0.6, M.plastic_light, g, [x, h - 0.01, z]);
+      for (let i = 0; i < 4; i++) this.#box(0.5 - i * 0.12, 0.012, 0.5 - i * 0.12, M.desk_frame, g, [x, h - 0.022 - i * 0.004, z]);
+    });
+    [[-5, -1], [5, -1], [-5, 6], [5, 6], [0, 2.9]].forEach(([x, z]) => {
+      this.#cyl(0.055, 0.06, 0.03, M.plastic_light, g, [x, h - 0.015, z], undefined, '', 32);
+      this.#cyl(0.006, 0.006, 0.004, M.rack_led_g, g, [x + 0.03, h - 0.032, z]);
+    });
+
     // Rug under the workstation arc.
     this.#mesh(new THREE.CircleGeometry(5.6, 64, Math.PI * 0.05, Math.PI * 0.9), M.rug, g, [0, 0.004, 4.6], [-Math.PI / 2, 0, Math.PI]);
   }
@@ -234,6 +255,12 @@ export class StudioModel {
     this.group.add(g);
     // Jaswant's desk, monitors and props are the photo-built tools/desk-model/build/desk.glb,
     // which blender/studio.py imports into this group; the chair and #jaswant's props are built here.
+    // Monitor power and data, over the back edge and down to a floor box.
+    const top0 = k === 0 ? 0.753 : 0.75;
+    const bx = k === 0 ? 0.3 : 0.05;
+    this.#cable(g, [[bx, top0 + 0.04, -0.3], [bx + 0.08, top0 + 0.01, -0.39], [bx + 0.12, top0 - 0.06, -0.43], [bx + 0.16, 0.35, -0.45], [bx + 0.2, 0.02, -0.5], [bx + 0.45, 0.006, -0.62]]);
+    this.#cable(g, [[bx - 0.06, top0 + 0.03, -0.31], [bx + 0.04, top0 + 0.005, -0.4], [bx + 0.1, top0 - 0.07, -0.44], [bx + 0.14, 0.3, -0.46], [bx + 0.19, 0.02, -0.52], [bx + 0.43, 0.006, -0.63]], 0.0035);
+    this.#rbox(0.16, 0.05, 0.09, 0.01, this.mats.plastic_dark, g, [bx + 0.5, 0.025, -0.64]); // floor power box
     if (k === 0) {
       this.#chair(g, k);
       return this.#jaswant(g);
@@ -294,9 +321,18 @@ export class StudioModel {
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
       this.#box(0.3, 0.03, 0.045, M.plastic_dark, c, [Math.cos(a) * 0.15, 0.07, Math.sin(a) * 0.15], [0, -a, 0]);
-      this.#mesh(new THREE.SphereGeometry(0.025, 10, 8), M.plastic_dark, c, [Math.cos(a) * 0.29, 0.025, Math.sin(a) * 0.29]);
+      // Twin-wheel caster: a fork under the leg tip and two wheels either side of it.
+      const cx = Math.cos(a) * 0.29, cz = Math.sin(a) * 0.29;
+      this.#box(0.02, 0.03, 0.03, M.plastic_dark, c, [cx, 0.05, cz], [0, -a, 0]);
+      [-1, 1].forEach((sd) => {
+        const ox = -Math.sin(a) * 0.014 * sd, oz = Math.cos(a) * 0.014 * sd;
+        this.#cyl(0.022, 0.022, 0.012, M.plastic_dark, c, [cx + ox, 0.022, cz + oz], [0, -a, Math.PI / 2], '', 16);
+      });
     }
     this.#cyl(0.025, 0.025, 0.36, M.metal, c, [0, 0.27, 0]);
+    this.#cyl(0.036, 0.04, 0.13, M.plastic_dark, c, [0, 0.15, 0], undefined, '', 24); // gas-lift sleeve
+    this.#box(0.04, 0.12, 0.03, M.desk_frame, c, [0, 1.2, -0.3], [-0.12, 0, 0]); // headrest stem
+    this.#rbox(0.3, 0.13, 0.06, 0.025, M.chair, c, [0, 1.3, -0.32], [-0.18, 0, 0]);
     this.#rbox(0.5, 0.08, 0.48, 0.03, M.chair, c, [0, 0.48, 0]);
     this.#rbox(0.46, 0.62, 0.05, 0.02, M.chair, c, [0, 0.86, -0.25], [-0.12, 0, 0]);
     this.#rbox(0.4, 0.54, 0.02, 0.01, M.chair_mesh, c, [0, 0.86, -0.22], [-0.12, 0, 0]);
@@ -351,8 +387,15 @@ export class StudioModel {
     cradle.position.set(0.62, top, -0.05);
     cradle.rotation.y = -0.25;
     g.add(cradle);
-    this.#box(0.3, 0.004, 0.21, M.paper, g, [-0.55, top + 0.002, 0.1], [0, 0.25, 0]);
-    this.#box(0.3, 0.004, 0.21, M.paper, g, [-0.5, top + 0.006, 0.14], [0, 0.05, 0]);
+    // Two sheets of 3D-design sketches; the site draws them (screens.js "sketch").
+    [[-0.55, 0.002, 0.1, 0.25], [-0.5, 0.006, 0.14, 0.05]].forEach(([x, y, z, yaw], i) => {
+      this.#box(0.3, 0.004, 0.21, M.paper, g, [x, top + y, z], [0, yaw, 0]);
+      this.#mesh(new THREE.PlaneGeometry(0.29, 0.2), M.screen, g, [x, top + y + 0.0025, z], [-Math.PI / 2, 0, yaw], `sketch_${i}`);
+    });
+    // A second, 16:9 monitor on a pole arm above the ultrawide (screen: desk_screen2_1).
+    this.#cyl(0.014, 0.014, 0.8, M.metal, g, [0, top + 0.4, -0.34]);
+    this.#box(0.05, 0.05, 0.08, M.desk_frame, g, [0, top + 0.77, -0.29]);
+    this.#monitor(g, 0.6, 0.3375, [0, top + 0.77, -0.24], [-0.14, 0, 0], 'desk_screen2_1');
     const p = new THREE.Group();
     p.position.set(-W / 2 - 0.38, 0, -0.1);
     g.add(p);
@@ -442,19 +485,76 @@ export class StudioModel {
     this.#screen(1.0, 0.7, b, [0, 1.3, 0.02], undefined, 'board_screen'); // in front of the posts
   }
 
-  // ---------------------------------------------------------------- founder
-  #founder() {
+  // ------------------------------------------------------------- neon sign
+  // MANAVEX in neon on the left wall, on a dark backing board (neon_sign: the
+  // site draws the tubes and their glow).
+  #neonSign() {
     const M = this.mats;
     const g = new THREE.Group();
-    g.name = 'founder';
-    g.position.set(-ROOM.w / 2 + 0.06, 2.1, 4.2);
+    g.position.set(-ROOM.w / 2 + 0.03, 2.25, 4.2);
     g.rotation.y = Math.PI / 2;
     this.group.add(g);
-    this.#box(1.3, 1.65, 0.05, M.frame_wood, g, [0, 0, 0]);
-    this.#mesh(new THREE.PlaneGeometry(1.14, 1.49), M.screen, g, [0, 0, 0.027], undefined, 'founder_screen');
-    this.#box(1.4, 0.03, 0.12, M.desk_frame, g, [0, -0.9, 0.06]);
-    this.#box(0.5, 0.03, 0.05, M.metal, g, [0, 0.95, 0.15]);
-    this.#box(0.46, 0.008, 0.02, M.lamp_glow, g, [0, 0.935, 0.16]);
+    this.#rbox(1.75, 0.62, 0.03, 0.01, M.plastic_dark, g, [0, 0, 0]);
+    this.#screen(1.7, 0.57, g, [0, 0, 0.017], undefined, 'neon_sign');
+    [-0.75, 0.75].forEach((x) => this.#cyl(0.012, 0.012, 0.04, M.metal, g, [x, 0.24, 0.035], [Math.PI / 2, 0, 0]));
+  }
+
+  // ---------------------------------------------------------- meeting table
+  // A long table between the desks and the project wall: one laptop per wall
+  // monitor, each cabled over the table's back edge, across the floor and up a
+  // wall raceway into its monitor. Papers, a notebook and pens between them.
+  #meetingTable() {
+    const M = this.mats;
+    const Z = -2.7, L = 3.4, D = 1.2, top = 0.75;
+    const g = new THREE.Group();
+    g.name = 'meeting_table';
+    g.position.set(0, 0, Z);
+    this.group.add(g);
+    this.#rbox(L, 0.04, D, 0.012, M.desk_top, g, [0, top - 0.02, 0]);
+    [-1.25, 1.25].forEach((x) => {
+      this.#box(0.08, top - 0.06, 0.8, M.desk_frame, g, [x, (top - 0.04) / 2, 0]); // panel leg
+      this.#box(0.1, 0.02, 1.0, M.desk_frame, g, [x, 0.01, 0]); // foot
+    });
+    this.#box(2.4, 0.08, 0.04, M.desk_frame, g, [0, top - 0.1, 0]); // stretcher
+
+    const laptopZ = 0.25, back = -D / 2;
+    WALL_MONITORS.forEach((mon, k) => {
+      const x = -1.4 + k * 0.56;
+      const lap = buildLaptop({ screenName: `table_screen_${k}` });
+      lap.name = '';
+      lap.position.set(x, top, laptopZ);
+      lap.rotation.y = (x / L) * -0.25; // fan slightly toward the middle
+      g.add(lap);
+      // Laptop port → back edge → floor → straight to the wall under its monitor → up the raceway.
+      const cx = x - 0.2, rx = mon.x + 0.7, wz = mon.z - Z;
+      const floor = [0.15, 0.4, 0.65, 0.9].map((t) => [cx + (rx - cx) * t, 0.006, -0.85 + (wz + 0.04 + 0.85) * t]);
+      this.#cable(g, [
+        [x - 0.15, top + 0.006, laptopZ - 0.07], [cx, top + 0.006, laptopZ - 0.16], [cx, top + 0.006, back + 0.25],
+        [cx, top + 0.006, back + 0.03], [cx, top - 0.04, back - 0.03], [cx, 0.35, back - 0.07], [cx, 0.03, back - 0.15],
+        [cx, 0.006, -0.85], ...floor, [rx, 0.006, wz + 0.04], [rx, 0.05, wz - 0.03], [rx, 0.3, wz - 0.035],
+      ], 0.006).material = M.cable_light;
+      // Cable raceway from the skirting up to the monitor's underside.
+      this.#box(0.05, 1.8, 0.025, M.desk_frame, g, [rx, 0.9, wz - 0.035]);
+    });
+
+    // A4 sheets with a few printed lines, a stack, a notebook and pens on the back half.
+    const sheet = (x, z, yaw, lift = 0) => {
+      const p = new THREE.Group();
+      p.position.set(x, top + 0.0004 + lift, z);
+      p.rotation.y = yaw;
+      g.add(p);
+      this.#box(0.21, 0.0008, 0.297, M.paper, p, [0, 0, 0]);
+      for (let i = 0; i < 6; i++) this.#box(i ? 0.15 - (i % 3) * 0.03 : 0.09, 0.0002, 0.005, M.plastic_dark, p, [i ? -0.01 + (i % 3) * 0.015 : -0.03, 0.0005, -0.11 + i * 0.03]);
+    };
+    sheet(-1.12, -0.25, 0.22);
+    sheet(-0.02, -0.3, -0.12);
+    sheet(0.08, -0.22, 0.3, 0.001);
+    sheet(1.1, -0.27, -0.35);
+    [0, 1, 2, 3].forEach((i) => sheet(0.56, -0.32, 0.05 * i - 0.06, i * 0.0012)); // stack
+    this.#rbox(0.15, 0.012, 0.21, 0.004, M.plastic_dark, g, [-0.56, top + 0.006, -0.28], [0, 0.4, 0]); // notebook
+    this.#cyl(0.004, 0.004, 0.14, M.metal, g, [-0.42, top + 0.004, -0.3], [Math.PI / 2, 0, 0.6], '', 8);
+    this.#cyl(0.004, 0.004, 0.14, M.red, g, [0.3, top + 0.004, -0.4], [Math.PI / 2, 0, -0.9], '', 8);
+    this.#cyl(0.04, 0.035, 0.1, M.mug, g, [1.45, top + 0.05, -0.35], undefined, '', 16);
   }
 
   // --------------------------------------------------------------- AI kiosk
@@ -513,7 +613,8 @@ export class StudioModel {
       for (let y = HEAD - 0.08; y > 1.55; y -= 0.045) this.#box(0.05, 0.003, span - 0.04, M.blind, g, [x - 0.17, y, zc], [0, 0, 0.6]);
       this.#box(0.06, 0.012, span - 0.04, M.alu, g, [x - 0.17, 1.53, zc]);
     });
-    const span = [WINDOWS[0][0] - 4, WINDOWS.at(-1)[1] + 2.2]; // wide enough for oblique views
+    // Wide enough for oblique views, but ending short of the doorway (z 2.6) so it can't be seen through it.
+    const span = [WINDOWS[0][0] - 4, WINDOWS.at(-1)[1] + 0.8];
     this.#screen(span[1] - span[0], 7, g, [x + 2, 2.2, (span[0] + span[1]) / 2], [0, -Math.PI / 2, 0], 'window_view');
   }
 

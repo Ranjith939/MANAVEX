@@ -24,9 +24,10 @@ const SCREEN_SIZE = {
   desk_screen2_3: [0.24, 0.43],
   desk_screen2_4: [0.18, 0.26],
   ai_screen: [0.57, 0.37],
-  founder_screen: [1.14, 1.49],
   board: [1.0, 0.7],
   window_view: [11.2, 7],
+  sketch: [0.29, 0.2],
+  neon_sign: [1.7, 0.57],
   frame: [0.16, 0.21],
 };
 
@@ -171,6 +172,8 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   root.traverse((o) => {
     // A dark studio: the ceiling panels glow softly instead of blazing white.
     if (o.material?.name === 'ceil_panel') o.material.emissiveIntensity = 0.12;
+    // Blender props' LEDs and eyes keep their colour instead of clipping to white.
+    if (/^prop_(led|robot_eye|gpu_rgb)/.test(o.material?.name || '')) o.material.emissiveIntensity = 1.1;
     // desk_0's screens (desk.glb, own textures) glow like every other screen: unlit, so
     // the desk lamp's highlight and reflections don't wash their picture out.
     if (o.isMesh && o.material.map && /^screen_/.test(o.material.name)) {
@@ -238,9 +241,26 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     tex.anisotropy = 4;
     mesh.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
   }
-  data.projects.forEach((p, k) => (p.screen
-    ? photo(`proj_screen_${k}`, p.screen)
-    : screen(`proj_screen_${k}`, p.visual, p.accent, SCREEN_SIZE.proj, p, 896)));
+  // A project with a video (Sanketa's bench test) plays it, muted and looping, while
+  // its monitor is in view; reduced motion leaves it on its first frame.
+  const videos = [];
+  function video(meshName, url) {
+    const mesh = node(meshName);
+    if (!mesh) return;
+    const v = document.createElement('video');
+    Object.assign(v, { src: url, muted: true, loop: true, playsInline: true, preload: 'auto' });
+    v.setAttribute('muted', '');
+    const tex = new THREE.VideoTexture(v);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    mesh.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+    videos.push({ mesh, v });
+  }
+  const stillMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  data.projects.forEach((p, k) => (p.video
+    ? video(`proj_screen_${k}`, p.video)
+    : p.screen
+      ? photo(`proj_screen_${k}`, p.screen)
+      : screen(`proj_screen_${k}`, p.visual, p.accent, SCREEN_SIZE.proj, p, 896)));
   data.team.forEach((m, k) => {
     if (m.screen) photo(`desk_screen_${k}`, m.screen); // a real capture of that monitor
     else screen(`desk_screen_${k}`, m.visual, m.accent, SCREEN_SIZE[`desk_${k}`] || SCREEN_SIZE.desk, m, k === 1 ? 1024 : 768);
@@ -250,11 +270,19 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   screen('desk_screen2_3', 'charith2', data.team[3]?.accent, SCREEN_SIZE.desk_screen2_3, {}, 256);
   screen('desk_screen2_4', 'vignesh2', data.team[4]?.accent, SCREEN_SIZE.desk_screen2_4, {}, 256);
   screen('ai_screen', 'ai', '#7cf0ff', SCREEN_SIZE.ai_screen, {}, 640);
-  screen('founder_screen', 'founder', '#ffd9a0', SCREEN_SIZE.founder_screen, data.founder, 512);
   if (data.laptop) photo('laptop_screen', data.laptop);
+  // The meeting-table laptops are cabled to the wall: each shows its monitor's picture.
+  data.projects.forEach((_, k) => {
+    const lap = node(`table_screen_${k}`), wall = node(`proj_screen_${k}`);
+    if (lap && wall) lap.material = wall.material;
+  });
   const board = screen('board_screen', 'board', '#f1efe9', SCREEN_SIZE.board, { projects: data.board || [] }, 768);
   board?.mesh.material.color.setScalar(0.55); // a whiteboard, not a light source, in the dark room
   screen('window_view', 'city', '#8fb4ff', SCREEN_SIZE.window_view, {}, 1600)?.mesh.material.color.setScalar(0.7);
+  if (data.team[1]?.screen2) photo('desk_screen2_1', data.team[1].screen2); // Ranjith's second monitor
+  // Ranjith's design sketches: paper under a desk lamp, not a light source.
+  [0, 1].forEach((v) => screen(`sketch_${v}`, 'sketch', '#2f5d9e', SCREEN_SIZE.sketch, { variant: v }, 700)?.mesh.material.color.setScalar(0.62));
+  screen('neon_sign', 'neon', '#6fd3ff', SCREEN_SIZE.neon_sign, {}, 1024);
 
   // ------------------------------------------------- per-desk accent + lamp
   // One light travels to whichever desk the camera is visiting and takes that
@@ -315,12 +343,21 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     card.rotation.x = -tilt;
     card.userData.member = k;
     stand.add(card);
+    // A soft glow in the member's colour behind the card, so it reads as something to click.
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.11), new THREE.MeshBasicMaterial({
+      color: new THREE.Color(m.accent), transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending,
+      depthWrite: false, toneMapped: false,
+    }));
+    halo.position.copy(card.position).add(new THREE.Vector3(0, 0, -0.004).applyEuler(card.rotation));
+    halo.rotation.copy(card.rotation);
+    stand.add(halo);
+    card.userData.halo = halo;
     return card;
   }).filter(Boolean);
 
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   // Page UI that sits over the canvas; a click there is not a click on the room.
-  const UI = 'a, button, input, textarea, select, summary, label, nav, .rail, .member__card, .panel, .founder, .terminal, .chat';
+  const UI = 'a, button, input, textarea, select, summary, label, nav, .rail, .member__card, .panel, .terminal, .chat';
   function cardAt(e) {
     if (e.target.closest?.(UI)) return null;
     ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
@@ -328,6 +365,15 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     return ray.intersectObjects(vcards, false)[0]?.object ?? null;
   }
   let openMember = -1, hot = null;
+  // Until the first card is opened, a hint pill points at the card on the desk in view.
+  let opened = false;
+  try { opened = localStorage.getItem('mx-card-opened') === '1'; } catch { /* storage blocked */ }
+  const hint = document.createElement('div');
+  hint.className = 'vcard-hint';
+  hint.setAttribute('aria-hidden', 'true');
+  hint.innerHTML = '<span class="vcard-hint__dot"></span>Tap the card for details';
+  document.body.append(hint);
+  const hintPos = new THREE.Vector3();
   function openCard(vcard) {
     closeCard();
     const k = vcard.userData.member;
@@ -340,6 +386,10 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     card.style.transformOrigin = `${sx - left}px ${sy - top}px`;
     members[k].classList.add('is-open');
     openMember = k;
+    if (!opened) {
+      opened = true;
+      try { localStorage.setItem('mx-card-opened', '1'); } catch { /* storage blocked */ }
+    }
     card.querySelector('.member__close')?.focus({ preventScroll: true });
   }
   function closeCard() {
@@ -396,8 +446,6 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     if (!g) return;
     poses[`desk:${k}`] = { p: g.localToWorld(v3(0.5, 1.72, 2.2)), t: g.localToWorld(v3(0.05, 0.95, -0.2)) };
   });
-  const founder = node('founder');
-  if (founder) poses.founder = { p: founder.localToWorld(v3(-0.35, -0.1, 3.2)), t: founder.localToWorld(v3(0, -0.05, 0)) };
   // Square on to the roadmap board (the view offset in resize() keeps it clear of the panel).
   // World space: the compressed GLB scales mesh nodes, so local units aren't metres.
   const boardFace = node('board_screen');
@@ -526,6 +574,11 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
       s.sc.draw(elapsed);
       s.tex.needsUpdate = true;
     }
+    for (const { mesh, v } of videos) {
+      const show = !stillMotion && frustum.intersectsObject(mesh);
+      if (show && v.paused) v.play().catch(() => {});
+      else if (!show && !v.paused) v.pause();
+    }
 
     chairs.forEach((ch, i) => {
       if (!ch) return;
@@ -534,6 +587,18 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     });
     if (openMember >= 0 && ad !== lastDesk) closeCard(); // moved on to another desk
     lastDesk = ad;
+    vcards.forEach((v) => {
+      const active = v.userData.member === ad && openMember < 0;
+      v.userData.halo.material.opacity = active ? (stillMotion ? 0.5 : 0.38 + 0.3 * Math.sin(elapsed * 3.2)) : 0.15;
+    });
+    const hv = !opened && openMember < 0 && vcards.find((v) => v.userData.member === ad);
+    if (hv) {
+      hv.getWorldPosition(hintPos).project(camera);
+      hint.style.left = `${((hintPos.x + 1) / 2) * window.innerWidth}px`;
+      hint.style.top = `${((1 - hintPos.y) / 2) * window.innerHeight}px`;
+      hint.style.setProperty('--hint', data.team[ad]?.accent || '#6fd3ff');
+    }
+    hint.classList.toggle('is-on', !!hv && Math.abs(hintPos.z) < 1);
 
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
