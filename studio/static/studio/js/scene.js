@@ -14,7 +14,7 @@ import { makeScreen } from 'studio/screens';
 const FOV = 42;
 // Overall room brightness. Screens and LEDs ignore it (toneMapped: false), so a
 // low value keeps the studio dark while the monitors glow.
-const EXPOSURE = 0.55;
+const EXPOSURE = 0.8;
 
 // Screen sizes in metres, matching D:\GLB\js\studio\studioModel.js.
 const SCREEN_SIZE = {
@@ -244,20 +244,25 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   // A project with a video (Sanketa's bench test) plays it, muted and looping, while
   // its monitor is in view; reduced motion leaves it on its first frame.
   const videos = [];
-  function video(meshName, url) {
+  // It downloads only when the monitor first comes into view; until it plays,
+  // the project's still is on the screen.
+  function video(meshName, url, poster) {
     const mesh = node(meshName);
     if (!mesh) return;
     const v = document.createElement('video');
-    Object.assign(v, { src: url, muted: true, loop: true, playsInline: true, preload: 'auto' });
+    Object.assign(v, { src: url, muted: true, loop: true, playsInline: true, preload: 'none' });
     v.setAttribute('muted', '');
     const tex = new THREE.VideoTexture(v);
     tex.colorSpace = THREE.SRGBColorSpace;
-    mesh.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+    const still = poster && new THREE.TextureLoader().load(poster);
+    if (still) still.colorSpace = THREE.SRGBColorSpace;
+    mesh.material = new THREE.MeshBasicMaterial({ map: still || tex, toneMapped: false });
+    v.addEventListener('playing', () => { mesh.material.map = tex; }, { once: true });
     videos.push({ mesh, v });
   }
   const stillMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   data.projects.forEach((p, k) => (p.video
-    ? video(`proj_screen_${k}`, p.video)
+    ? video(`proj_screen_${k}`, p.video, p.screen)
     : p.screen
       ? photo(`proj_screen_${k}`, p.screen)
       : screen(`proj_screen_${k}`, p.visual, p.accent, SCREEN_SIZE.proj, p, 896)));
@@ -271,6 +276,27 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   screen('desk_screen2_4', 'vignesh2', data.team[4]?.accent, SCREEN_SIZE.desk_screen2_4, {}, 256);
   screen('ai_screen', 'ai', '#7cf0ff', SCREEN_SIZE.ai_screen, {}, 640);
   if (data.laptop) photo('laptop_screen', data.laptop);
+  // Each wall monitor's name plate: its number and project name, drawn once
+  // the mono font is in (the loading screen waits for it).
+  photos.push(document.fonts.load('600 60px "Geist Mono"').catch(() => {}).then(() => data.projects.forEach((p, k) => {
+    const mesh = node(`proj_plate_${k}`);
+    if (!mesh) return;
+    const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 134 }); // 0.46 × 0.06 m
+    const g = c.getContext('2d');
+    g.fillStyle = '#0c0e11';
+    g.fillRect(0, 0, c.width, c.height);
+    g.font = '600 60px "Geist Mono", ui-monospace, monospace';
+    g.letterSpacing = '6px';
+    g.textBaseline = 'middle';
+    g.fillStyle = p.accent || '#6fd3ff';
+    g.fillText(String(k + 1).padStart(2, '0'), 28, c.height / 2);
+    g.fillStyle = '#c9d4dc';
+    g.fillText(p.name.toUpperCase(), 150, c.height / 2, c.width - 178);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    mesh.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+  })));
   // The meeting-table laptops are cabled to the wall: each shows its monitor's picture.
   data.projects.forEach((_, k) => {
     const lap = node(`table_screen_${k}`), wall = node(`proj_screen_${k}`);

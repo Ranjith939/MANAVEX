@@ -4,6 +4,7 @@
 // Units are metres. The visitor enters at +z and faces the project wall at z = -6.
 // Names matter: studio/static/studio/js/scene.js finds these nodes at runtime.
 //   proj_screen_0..5        wall monitors (canvas textures applied at runtime)
+//   proj_plate_0..5         name plate under each wall monitor (project name drawn at runtime)
 //   desk_k / desk_screen_k  workstations 0..4 (Jaswant, Ranjith, sumant, Charith, Vignesh);
 //                           desk_0 holds tools/desk-model's desk.glb, with no screen/frame/lamp/led nodes
 //   desk_screen2_k          second screen (Charith, Vignesh)
@@ -239,8 +240,9 @@ export class StudioModel {
       this.#rbox(1.86, 1.08, 0.06, 0.012, M.bezel, g, [0, 0, 0]);
       this.#screen(1.78, 1.0, g, [0, 0, 0.031], undefined, `proj_screen_${k}`);
       this.#box(0.3, 0.2, 0.08, M.desk_frame, g, [0, 0, -0.07]);
-      this.#box(0.34, 0.06, 0.012, M.desk_frame, g, [0, -0.62, 0.02]);
-      this.#box(0.03, 0.006, 0.004, M.led_cool, g, [-0.14, -0.62, 0.028]);
+      this.#box(0.56, 0.08, 0.012, M.desk_frame, g, [0, -0.63, 0.02]);
+      this.#box(0.006, 0.03, 0.004, M.led_cool, g, [-0.25, -0.63, 0.028]);
+      this.#screen(0.46, 0.06, g, [0.02, -0.63, 0.0275], undefined, `proj_plate_${k}`);
     });
   }
 
@@ -589,6 +591,17 @@ export class StudioModel {
     this.#box(0.24, 2.56, 0.06, M.desk_frame, g, [0, 1.28, 0.68]);
     this.#box(0.24, 0.06, 1.42, M.desk_frame, g, [0, 2.53, 0]);
     this.#mesh(new THREE.PlaneGeometry(1.3, 2.5), M.exit_light, g, [0.08, 1.25, 0], [0, -Math.PI / 2, 0], 'exit_glow');
+    // The door stands open into the room, light pouring past it: a leaf on its
+    // hinge at the far jamb, with a frosted vision panel, push plate and kick plate.
+    const leaf = new THREE.Group();
+    leaf.position.set(-0.12, 0, -0.64);
+    leaf.rotation.y = -1.35;
+    g.add(leaf);
+    this.#box(0.045, 2.48, 1.26, M.desk_frame, leaf, [0, 1.25, 0.63]);
+    this.#box(0.05, 1.1, 0.22, M.blind, leaf, [0, 1.55, 0.95]); // frosted vision panel
+    this.#box(0.054, 0.28, 0.1, M.metal, leaf, [0, 1.05, 1.12]); // push plate
+    this.#cyl(0.012, 0.012, 0.3, M.metal, leaf, [-0.06, 1.05, 1.12]); // pull handle
+    this.#box(0.05, 0.22, 1.2, M.metal, leaf, [0, 0.12, 0.63]); // kick plate
     this.#mesh(new THREE.PlaneGeometry(1.6, 1.3), M.exit_light, g, [-0.9, 0.003, 0], [-Math.PI / 2, 0, 0], 'exit_spill');
   }
 

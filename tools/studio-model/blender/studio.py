@@ -105,7 +105,7 @@ for i, o in enumerate(unbaked):
 # Runtime-textured surfaces (scene.js swaps their material for a canvas or a
 # photo), meshes with their own texture (desk.glb's screens, which
 # keep UV0 for it) and pure emitters need no lightmap; everything else gets one.
-RUNTIME = ('proj_screen_', 'desk_screen', 'ai_screen', 'board_screen', 'window_view', 'neon_sign', 'sketch_', 'laptop_screen', 'table_screen_', 'desk_frame_', 'led_desk_')
+RUNTIME = ('proj_screen_', 'proj_plate_', 'desk_screen', 'ai_screen', 'board_screen', 'window_view', 'neon_sign', 'sketch_', 'laptop_screen', 'table_screen_', 'desk_frame_', 'led_desk_')
 def emitter(m):  # unlit (no Principled BSDF on import), or black + emissive
     b = m.node_tree.nodes.get('Principled BSDF')
     return not b or (b.inputs['Emission Strength'].default_value > 0 and max(b.inputs['Base Color'].default_value[:3]) == 0)
