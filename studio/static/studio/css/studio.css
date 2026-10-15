@@ -171,15 +171,19 @@ main, .foot { position: relative; z-index: 2; }
 /* The brand sits on the bottom-left edge of the first screen (hero is taller in 3D mode). */
 .hero .hero__lead { position: absolute; left: var(--gutter); right: var(--gutter); top: 100vh; transform: translateY(-100%); padding-bottom: max(5vh, 96px); } /* clear the cookie strip and AI button */
 /* No 3D (phones, no WebGL): the brand artwork is the first screen, faded into
-   the page; the h1 stays in the page for search and screen readers. */
-:root:not(.has-3d) .hero { min-height: 0; height: calc(64px + min(66.6vw, 740px)); padding-top: 64px; }
+   the page, with the one-line pitch under it; the h1 stays in the page for
+   search and screen readers. */
+:root:not(.has-3d) .hero { min-height: 0; padding-top: calc(64px + min(66.6vw, 740px)); padding-bottom: 8px; }
 :root:not(.has-3d) .hero::before {
-  content: ""; position: absolute; inset: 64px 0 0;
+  content: ""; position: absolute; top: 64px; left: 0; right: 0; height: min(66.6vw, 740px);
   background: url("../img/loader.webp") center / contain no-repeat;
   -webkit-mask-image: radial-gradient(closest-side, #000 82%, transparent); mask-image: radial-gradient(closest-side, #000 82%, transparent);
 }
-:root:not(.has-3d) .hero .hero__lead { top: 0; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; transform: none; }
+:root:not(.has-3d) .hero .hero__lead { position: static; padding: 0; transform: none; text-align: center; }
+:root:not(.has-3d) .hero__brand { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:root:not(.has-3d) .hero__line { margin: 0 auto; }
 .hero__brand { margin: 0; }
+.hero__line { margin: 18px 0 0; max-width: 36ch; font-size: clamp(1rem, 1.5vw, 1.3rem); line-height: 1.45; color: var(--ink-2); }
 .has-3d .hero { min-height: 135vh; justify-content: flex-start; padding-top: 13vh; }
 /* ------------------------------------------------------------------ panels */
 .panel, .case__intro, .member__card, .terminal, .case__cta {

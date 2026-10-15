@@ -36,6 +36,24 @@ const build = path.join(here, 'build');
 const site = path.join(here, '../../studio/static/studio/models');
 fs.mkdirSync(build, { recursive: true });
 
+// One export at a time: concurrent runs race to write studio.glb and the last
+// to finish wins. The lock holds this process's PID; a lock left by a run that
+// was killed (its PID no longer alive) is taken over.
+const lock = path.join(build, 'export.lock');
+try {
+  fs.writeFileSync(lock, String(process.pid), { flag: 'wx' });
+} catch {
+  const pid = Number(fs.readFileSync(lock, 'utf8'));
+  let alive = pid > 0;
+  try { process.kill(pid, 0); } catch (e) { alive = e.code === 'EPERM'; }
+  if (alive) {
+    console.error(`Another export (pid ${pid}) is running. Wait for it, or delete ${lock} if it is gone.`);
+    process.exit(1);
+  }
+  fs.writeFileSync(lock, String(process.pid));
+}
+process.on('exit', () => { try { if (fs.readFileSync(lock, 'utf8') === String(process.pid)) fs.rmSync(lock); } catch {} });
+
 // 1. three.js
 const raw = await new GLTFExporter().parseAsync(new StudioModel().group, { binary: true });
 fs.writeFileSync(path.join(build, 'studio-raw.glb'), Buffer.from(raw));

@@ -3,6 +3,7 @@
 Secrets and per-environment values come from environment variables (or a local
 .env file) via python-decouple. See .env.example for every variable.
 """
+import sys
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlparse
 
@@ -109,6 +110,10 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
+# Tests render pages without running collectstatic first; e2e/check.py covers
+# the real manifest.
+if sys.argv[1:2] == ["test"]:
+    STORAGES["staticfiles"]["BACKEND"] = "django.contrib.staticfiles.storage.StaticFilesStorage"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
