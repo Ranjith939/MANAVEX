@@ -147,12 +147,18 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 60);
 
+  // Progress only reaches 1 when the studio is truly ready: the GLB download is
+  // 0–0.8, parsing it 0.85, textures 0.9, shader compile 0.96; landing.js sets 1
+  // when this function returns. Never steps backwards.
+  let shown = 0;
+  const progress = (p) => { if (p > shown) onProgress?.((shown = p)); };
   const [gltf, lightMap] = await Promise.all([
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl, (e) => {
-      if (e.total) onProgress?.(e.loaded / e.total);
+      if (e.total) progress((e.loaded / e.total) * 0.8);
     }),
     new THREE.TextureLoader().loadAsync(lightmapUrl),
   ]);
+  progress(0.85);
   const root = gltf.scene;
   scene.add(root);
   root.updateMatrixWorld(true);
@@ -632,6 +638,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   // Hold the loading screen until every texture is in and every shader is
   // compiled, so the first scroll doesn't stutter on GPU uploads.
   await Promise.all(photos);
+  progress(0.9);
   // Reflections come from the studio itself: one cube capture from the middle
   // of the room, so the floor, desks and metal mirror the real screens and strips.
   const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
@@ -641,7 +648,9 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   scene.environment = pmrem.fromCubemap(cubeRT.texture).texture;
   scene.environmentIntensity = 2.2;
   cubeRT.dispose();
+  progress(0.93);
   await renderer.compileAsync(scene, camera);
+  progress(0.96);
   requestAnimationFrame(frame);
 
   if (location.search.includes('debug')) window.__studio = { renderer, scene, camera, goal, poses, markers: () => markers };

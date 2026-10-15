@@ -157,12 +157,18 @@ em { font-style: normal; color: var(--accent); }
 .loader__art .sk--dash { stroke-dasharray: 5 9; opacity: var(--draw); transition: opacity 0.7s ease; }
 .loader__art .sk--faint, .loader__art .sk--faint * { stroke: rgba(150, 190, 215, 0.14); }
 .has-3d.ready .loader:not(.story-on) .loader__art { opacity: 0.75; }
-/* The story (landing.js): fills and line colours arrive per sketch with --fill. */
-.loader__art .f { fill: var(--f); fill-opacity: calc(var(--fill, 0) * var(--fo, 0.85)); }
-.loader__art .sk[data-step] { stroke: color-mix(in oklab, var(--c) calc(var(--fill, 0) * 90%), rgba(150, 190, 215, 0.24)); }
-.loader__route { fill: none; stroke: rgba(111, 211, 255, 0.22); stroke-dasharray: 3 9; opacity: 0; }
-.loader__trail { fill: none; stroke: var(--cool); stroke-width: 2; opacity: 0.85; }
-.loader__pulse { fill: #f4fbff; stroke: var(--cool); stroke-width: 3; opacity: 0; transition: opacity 0.4s ease; }
+/* The story's own sketches (landing.js): each group draws in with --draw, then
+   its fills and line colour arrive with --fill. Strokes scale with the zoom, so
+   close-ups read as bold pen lines. */
+.story__art { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; fill: none; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
+.story__art .sk { stroke: color-mix(in oklab, var(--c) calc(var(--fill, 0) * 90%), rgba(170, 205, 228, 0.55)); }
+.story__art .sk > :not(.sk--dash) { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--draw, 0)); }
+.story__art .sk--dash { stroke-dasharray: 4 7; opacity: var(--draw, 0); }
+.story__art .sk--faint { stroke-opacity: 0.45; }
+.story__art .f { fill: var(--f); fill-opacity: calc(var(--fill, 0) * var(--fo, 0.85)); }
+.loader__route { fill: none; stroke: rgba(111, 211, 255, 0.22); stroke-dasharray: 3 9; opacity: 0; vector-effect: non-scaling-stroke; }
+.loader__trail { fill: none; stroke: var(--cool); stroke-width: 2; opacity: 0.85; vector-effect: non-scaling-stroke; }
+.loader__pulse { fill: #f4fbff; stroke: var(--cool); stroke-width: 3; opacity: 0; transition: opacity 0.4s ease; vector-effect: non-scaling-stroke; }
 .story { display: none; }
 .has-3d .story { display: block; height: 600vh; }
 @media (prefers-reduced-motion: reduce) { .has-3d .story { height: 200vh; } }

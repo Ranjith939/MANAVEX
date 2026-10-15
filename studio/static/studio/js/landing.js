@@ -15,8 +15,8 @@ initChat();
 // start the scene, and fall back to the plain page if WebGL fails.
 if (root.classList.contains('has-3d')) {
   const bar = document.querySelector('.loader');
-  // The loader's sketches and logo outline draw by dash offset: normalise each length to 1.
-  bar?.querySelectorAll('.loader__art .sk > :not(.sk--dash), .loader__trace path').forEach((el) => el.setAttribute('pathLength', '1'));
+  // Sketches and the logo outline draw by dash offset: normalise each length to 1.
+  bar?.querySelectorAll('.loader__art .sk > :not(.sk--dash), .story__art .sk > :not(.sk--dash), .loader__trace path').forEach((el) => el.setAttribute('pathLength', '1'));
   import('studio/scene')
     .then(({ startStudio }) => startStudio({
       canvas: document.getElementById('studio-canvas'),
@@ -32,6 +32,7 @@ if (root.classList.contains('has-3d')) {
     .then(() => {
       root.classList.add('ready');
       bar?.setAttribute('aria-valuenow', '100');
+      bar?.style.setProperty('--progress', '1'); // the logo completes only now, with the studio ready
       if (bar) initStory(bar);
     })
     .catch((err) => {
@@ -45,17 +46,19 @@ if (root.classList.contains('has-3d')) {
 
 // ------------------------------------------------------ the wordless story
 // The loader stays up after loading, showing "Scroll down". The page's first
-// stretch (.story, 600vh) then scrolls a story told only in pictures: the view
-// travels sketch to sketch in data-step order, following data from a field
-// sensor to the AI; each sketch fills with colour as it is reached while a
-// pulse runs the route between them. The view then pulls back to the whole
-// coloured system, the logo returns, and the loader fades into the studio.
+// stretch (.story, 600vh) then scrolls a story told only in pictures, on its
+// own sketches (_story_art.html) as the loading sketches fade: the view travels
+// a project's journey, idea to users, in data-step order; each sketch draws
+// itself in as the view arrives and fills with colour while a pulse runs the
+// route between them. The view then pulls back to the whole coloured journey,
+// the logo returns, and the loader fades into the studio.
 // Scrolling back replays it; a click fast-forwards to the studio.
 function initStory(loader) {
   const track = document.querySelector('.story');
-  const art = loader.querySelector('.loader__art');
+  const bg = loader.querySelector('.loader__art');
+  const art = loader.querySelector('.story__art');
   const logo = loader.querySelector('.loader__logo');
-  if (!track || !art || !logo) return;
+  if (!track || !bg || !art || !logo) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cl = (v) => Math.min(1, Math.max(0, v));
   const sm = (t) => t * t * (3 - 2 * t);
@@ -103,11 +106,15 @@ function initStory(loader) {
     const s = cl(scrollY / track.offsetHeight);
     loader.classList.toggle('story-on', s > 0.002);
     loader.style.setProperty('--story', s.toFixed(4));
-    // Colour arrives at each sketch in the first half of its stop.
+    // Each sketch draws in as the view travels to it, then fills with colour.
     stops.forEach((st, i) => {
+      const at = A + i * seg - (i ? seg * 0.5 : 0);
+      const draw = still ? (s > 0.002 ? 1 : 0) : cl((s - at) / (seg * 0.5));
       const f = still ? (s > A ? 1 : 0) : cl((s - (A + i * seg)) / (seg * 0.45));
-      st.groups.forEach((g) => g.style.setProperty('--fill', f.toFixed(3)));
+      st.groups.forEach((g) => { g.style.setProperty('--draw', draw.toFixed(3)); g.style.setProperty('--fill', f.toFixed(3)); });
     });
+    bg.style.opacity = (1 - cl(s / A)) * 0.75;
+    art.style.visibility = s > 0.002 ? 'visible' : 'hidden';
     // Where along the tour: stop k, f through it (hold, then travel to the next).
     const u = (s - A) / seg, k = Math.max(0, Math.min(N - 1, Math.floor(u))), f = u - k;
     const go = k < N - 1 ? sm(cl((f - 0.5) / 0.5)) : 0;

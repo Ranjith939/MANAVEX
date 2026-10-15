@@ -3,11 +3,7 @@ Loading-screen artwork: blueprint sketches of what the studio builds, drawn
 only in strokes (no images, no text). landing.js gives every shape
 pathLength=1; each group draws itself as --progress passes its delay --d.
 
-After loading, scrolling plays a wordless story over these sketches
-(landing.js): the view travels from sketch to sketch in data-step order,
-following data from the field to the AI, and each one fills with colour as it
-is reached: --c is a group's line colour, --f an element's fill colour, --fo
-its fill opacity. Groups without data-step (floor, drafting) are scenery.
+Once loaded, these fade as the scroll story begins (_story_art.html).
 {% endcomment %}
 <svg class="loader__art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
   <!-- Studio floor: a perspective grid running to the horizon under the logo. -->
@@ -17,7 +13,7 @@ its fill opacity. Groups without data-step (floor, drafting) are scenery.
   </g>
 
   <!-- 10 · Agentic AI: a chat bubble handing work to a tool (gear), wired into the graph. -->
-  <g class="sk" data-step="10" style="--d:0.25; --c:#7cf0ff">
+  <g class="sk" style="--d:0.25; --c:#7cf0ff">
     <rect x="100" y="20" width="120" height="42" rx="14" class="f" style="--f:#6fd3ff; --fo:0.35"/>
     <path d="M130 62 L122 78 L146 62"/>
     <path d="M118 36 H200 M118 48 H176" class="sk--faint"/>
@@ -27,7 +23,7 @@ its fill opacity. Groups without data-step (floor, drafting) are scenery.
   </g>
 
   <!-- 10 · AI: a node graph, top left. -->
-  <g class="sk" data-step="10" style="--d:0.15; --c:#7cf0ff">
+  <g class="sk" style="--d:0.15; --c:#7cf0ff">
     <path d="M120 120 L230 90 L340 150 L200 220 L120 120 M230 90 L200 220 M340 150 L320 260 L200 220 M340 150 L450 110 L470 230 L320 260 M450 110 L340 150"/>
     <circle cx="120" cy="120" r="7" class="f" style="--f:#7cf0ff"/><circle cx="230" cy="90" r="7" class="f" style="--f:#7cf0ff"/>
     <circle cx="340" cy="150" r="14" class="f" style="--f:#b48cff"/><circle cx="340" cy="150" r="4"/>
@@ -37,7 +33,7 @@ its fill opacity. Groups without data-step (floor, drafting) are scenery.
   </g>
 
   <!-- 9 · Cloud and cybersecurity: a cloud holding a shield and keyhole. -->
-  <g class="sk" data-step="9" style="--d:0.2; --c:#9fd8ff">
+  <g class="sk" style="--d:0.2; --c:#9fd8ff">
     <path d="M560 190 H740 A40 40 0 0 0 735 112 A55 55 0 0 0 632 92 A45 45 0 0 0 565 125 A33 33 0 0 0 560 190 Z" class="f" style="--f:#9fd8ff; --fo:0.3"/>
     <path d="M650 116 L678 126 V148 C678 166 666 178 650 184 C634 178 622 166 622 148 V126 Z" class="f" style="--f:#f49b2d"/>
     <circle cx="650" cy="144" r="6" class="f" style="--f:#0b0c0e; --fo:1"/>
@@ -47,7 +43,7 @@ its fill opacity. Groups without data-step (floor, drafting) are scenery.
   </g>
 
   <!-- 8 · Backend: a database. -->
-  <g class="sk" data-step="8" style="--d:0.35; --c:#b4a8ff">
+  <g class="sk" style="--d:0.35; --c:#b4a8ff">
     <path d="M805 85 V160 A45 13 0 0 0 895 160 V85 Z" class="f" style="--f:#7b6cff; --fo:0.45"/>
     <ellipse cx="850" cy="85" rx="45" ry="13" class="f" style="--f:#9b8cff"/>
     <path d="M805 110 A45 13 0 0 0 895 110 M805 135 A45 13 0 0 0 895 135"/>
@@ -55,7 +51,7 @@ its fill opacity. Groups without data-step (floor, drafting) are scenery.
   </g>
 
   <!-- 7 · 3D and interiors (HOUSEMAX): an isometric room with a sofa and a window. -->
-  <g class="sk" data-step="7" style="--d:0.5; --c:#e8c9a0">
+  <g class="sk" style="--d:0.5; --c:#e8c9a0">
     <path d="M930 172 V92 L1005 50 V130 Z" class="f" style="--f:#3a4658; --fo:0.7"/>
     <path d="M1005 50 L1080 92 V172 L1005 130 Z" class="f" style="--f:#2c3647; --fo:0.7"/>
     <path d="M930 172 L1005 215 L1080 172 L1005 130 Z" class="f" style="--f:#8a6243"/>
@@ -66,7 +62,7 @@ its fill opacity. Groups without data-step (floor, drafting) are scenery.
   </g>
 
   <!-- 6 · Web: a dashboard on a monitor, top right. -->
-  <g class="sk" data-step="6" style="--d:0.3; --c:#4cff9a">
+  <g class="sk" style="--d:0.3; --c:#4cff9a">
     <rect x="1180" y="80" width="320" height="190" rx="6" class="f" style="--f:#1b2230"/>
     <rect x="1192" y="92" width="296" height="150" class="f" style="--f:#0f2a44"/>
     <path d="M1320 270 V300 M1290 300 H1370 M1192 108 H1488"/>
@@ -78,7 +74,7 @@ its fill opacity. Groups without data-step (floor, drafting) are scenery.
   </g>
 
   <!-- 1 · Agriculture: a leaf and a field sensor with its radio, left. -->
-  <g class="sk" data-step="1" style="--d:0.45; --c:#7ddc8f">
+  <g class="sk" style="--d:0.45; --c:#7ddc8f">
     <path d="M90 440 C120 340 220 300 300 320 C280 400 200 452 90 440 Z" class="f" style="--f:#2f8a4c"/>
     <path d="M90 440 Q190 382 300 320 M132 418 Q138 392 128 368 M170 397 Q182 368 176 340 M210 375 Q228 350 228 326 M150 410 Q176 420 200 418 M196 386 Q224 394 246 388"/>
     <path d="M330 470 V372"/>
@@ -89,7 +85,7 @@ its fill opacity. Groups without data-step (floor, drafting) are scenery.
   </g>
 
   <!-- 5 · Aqua Nest: an aquarium with fish, bubbles, plants and a sensor probe to its controller. -->
-  <g class="sk" data-step="5" style="--d:0.65; --c:#6fd3ff">
+  <g class="sk" style="--d:0.65; --c:#6fd3ff">
     <path d="M1300 372 Q1326 364 1352 372 T1404 372 T1456 372 T1508 372 V465 H1300 Z" class="f" style="--f:#1e78c2; --fo:0.4"/>
     <rect x="1300" y="345" width="210" height="120" rx="4"/>
     <path d="M1294 345 H1516"/>
@@ -104,7 +100,7 @@ its fill opacity. Groups without data-step (floor, drafting) are scenery.
   </g>
 
   <!-- 2 · Robotics: an arm with three joints and a gripper, lower left. -->
-  <g class="sk" data-step="2" style="--d:0.6; --c:#f49b2d">
+  <g class="sk" style="--d:0.6; --c:#f49b2d">
     <ellipse cx="200" cy="800" rx="90" ry="22" class="f" style="--f:#3a4350"/><ellipse cx="200" cy="770" rx="90" ry="22" class="f" style="--f:#4a5565"/>
     <path d="M110 800 V770 M290 800 V770"/>
     <circle cx="200" cy="740" r="26" class="f" style="--f:#f49b2d"/>
@@ -117,7 +113,7 @@ its fill opacity. Groups without data-step (floor, drafting) are scenery.
   </g>
 
   <!-- 3 · IoT: a circuit board with a chip, traces, vias and an antenna, lower right. -->
-  <g class="sk" data-step="3" style="--d:0.75; --c:#e0b25a">
+  <g class="sk" style="--d:0.75; --c:#e0b25a">
     <rect x="1270" y="600" width="260" height="220" rx="8" class="f" style="--f:#1f6a40; --fo:0.7"/>
     <circle cx="1284" cy="614" r="5"/><circle cx="1516" cy="614" r="5"/><circle cx="1284" cy="806" r="5"/><circle cx="1516" cy="806" r="5"/>
     <rect x="1360" y="660" width="80" height="80" rx="3" class="f" style="--f:#111317; --fo:1"/>
@@ -128,7 +124,7 @@ its fill opacity. Groups without data-step (floor, drafting) are scenery.
   </g>
 
   <!-- 4 · Sanketa: two keypad units with LCDs, signalling each other. -->
-  <g class="sk" data-step="4" style="--d:0.8; --c:#4fd1c5">
+  <g class="sk" style="--d:0.8; --c:#4fd1c5">
     <rect x="1290" y="495" width="56" height="70" rx="6" class="f" style="--f:#2a3340"/><rect x="1296" y="502" width="44" height="18" rx="2" class="f" style="--f:#4fd1c5"/>
     <circle cx="1304" cy="545" r="5" class="f" style="--f:#f49b2d"/><circle cx="1318" cy="545" r="5" class="f" style="--f:#f49b2d"/><circle cx="1332" cy="545" r="5" class="f" style="--f:#ff8a7a"/>
     <rect x="1430" y="495" width="56" height="70" rx="6" class="f" style="--f:#2a3340"/><rect x="1436" y="502" width="44" height="18" rx="2" class="f" style="--f:#4fd1c5"/>
@@ -145,8 +141,4 @@ its fill opacity. Groups without data-step (floor, drafting) are scenery.
     <ellipse cx="800" cy="460" rx="470" ry="190" class="sk--dash"/>
   </g>
 
-  <!-- The story's route: data travelling from sketch to sketch (built by landing.js). -->
-  <path class="loader__route" d=""/>
-  <path class="loader__trail" d=""/>
-  <circle class="loader__pulse" r="6"/>
 </svg>
