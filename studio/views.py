@@ -67,7 +67,6 @@ def _structured_data():
         "alternateName": content.COMPANY["name"],
         "description": content.COMPANY["description"],
         "knowsAbout": [t for s in content.SERVICES for t in s["tags"]],
-        "founder": {"@type": "Person", "name": content.FOUNDER["name"]},
         "employee": [{"@type": "Person", "name": m["name"], "jobTitle": m["role"]} for m in content.TEAM],
     }
     if settings.SITE_URL:
@@ -95,7 +94,6 @@ def _render_landing(request, form=None, status=200):
             "projects": projects,
             "structured_data": _structured_data(),
             "team": content.TEAM,
-            "founder": content.FOUNDER,
             "shared": content.SHARED,
             "services": content.SERVICES,
             "capabilities": content.CAPABILITIES,
@@ -111,6 +109,7 @@ def _render_landing(request, form=None, status=200):
                     {
                         **{k: p[k] for k in ("slug", "name", "tagline", "category", "accent", "visual", "flow", "technologies")},
                         "screen": static(p["tour"]["screen"]) if "tour" in p else "",
+                        "video": static(p["tour"]["video"]) if "video" in p.get("tour", {}) else "",
                     }
                     for p in content.WALL
                 ],
@@ -119,10 +118,10 @@ def _render_landing(request, form=None, status=200):
                         **{k: m[k] for k in ("slug", "name", "role", "headline", "accent", "visual", "flow", "specialties")},
                         "photo": static(m["photo"]) if m.get("photo") else "",
                         "screen": static(m["screen"]) if m.get("screen") else "",
+                        "screen2": static(m["screen2"]) if m.get("screen2") else "",
                     }
                     for m in content.TEAM
                 ],
-                "founder": content.FOUNDER,
                 # The roadmap board lists every project, NEST included.
                 "board": [{k: p[k] for k in ("name", "category", "accent")} for p in content.PROJECTS],
                 # What Jaswant's MacBook shows (Neural IK Studio).

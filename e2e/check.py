@@ -18,8 +18,9 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 STOPS = [
     ("hero", 0), ("wall", 0), ("near:0", 0), ("screen:0", 0), ("screen:0", 900),
-    ("back:0", 0), ("near:1", 0), ("screen:3", 300), ("teamIntro", 0), ("founder", 0),
-    ("desk:0", 0), ("desk:1", 0), ("desk:2", 0), ("desk:3", 0), ("desk:4", 0),
+    ("back:0", 0), ("near:1", 0), ("screen:3", 300), ("teamIntro", 0),
+    ("screen:4", 300), ("screen:5", 300),
+    ("desk:0", 0), ("desk:1", 0), ("desk:2", 0), ("desk:3", 0), ("desk:4", 0), ("board", 0),
     ("teamAll", 0), ("ai", 0), ("exit", 0),
 ]
 
@@ -46,7 +47,10 @@ with sync_playwright() as pw:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     errors = []
     # X4122 is the D3D shader compiler noting float precision in three.js's own shaders.
-    page.on("console", lambda m: m.type in ("error", "warning") and "X4122" not in m.text and errors.append(f"{m.type}: {m.text}"))
+    # The live embeds (ATEON Labs, The Dot Project) only allow framing by the production
+    # origin, so on localhost they are refused (frame-ancestors) and postMessage to them fails.
+    LOCAL_ONLY = ("X4122", "frame-ancestors", "does not match the recipient window's origin")
+    page.on("console", lambda m: m.type in ("error", "warning") and not any(t in m.text for t in LOCAL_ONLY) and errors.append(f"{m.type}: {m.text}"))
     page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     page.goto(BASE)
     try:
@@ -64,6 +68,8 @@ with sync_playwright() as pw:
     page.click(".device")
     page.click(".chat__suggest button >> nth=0")
     page.wait_for_selector(".chat__log .msg--ai >> nth=1", timeout=60000)
+    # The reply bubble shows "Thinking…" until the answer replaces it.
+    page.wait_for_function("() => { const m = document.querySelectorAll('.chat__log .msg--ai')[1]; return m && !/^Thinking/.test(m.innerText); }", timeout=60000)
     answer = page.inner_text(".chat__log .msg--ai >> nth=1")
     print("AI answer:", answer[:160])
     if "MANAVEX" not in answer and "team" not in answer.lower():
@@ -80,7 +86,7 @@ with sync_playwright() as pw:
     m.on("pageerror", lambda e: m_errors.append(str(e)))
     m.goto(BASE)
     print("mobile mode:", m.evaluate("document.documentElement.className") or "(plain)")
-    for i, sel in enumerate(["#enter", "#project-cropdesk", "#project-cropdesk .tour", "#project-housemax .panel >> nth=2","#team", "#team-ranjith", "#ai", "#inquiry"]):
+    for i, sel in enumerate(["#enter", "#project-cropdesk", "#project-cropdesk .tour", "#project-aqua-nest .tour", "#project-sanketa", "#team", "#team-ranjith", "#ai", "#inquiry"]):
         m.locator(sel).first.scroll_into_view_if_needed()
         m.wait_for_timeout(400)
         m.screenshot(path=str(OUT / f"m{i:02d}.png"))

@@ -127,6 +127,7 @@ _PROJECT_ALIASES = {
     "housemax": ["housemax", "house max", "interior"],
     "the-dot-project": ["dot project", "thedotproject", "the dot", "dot"],
     "aqua-nest": ["aqua nest", "aquanest", "aquaculture", "aqua"],
+    "sanketa": ["sanketa", "sos", "signalling", "signaling"],
 }
 _ROLE_WORDS = [
     (r"\bcto\b|\b3d\b|full[- ]?stack|technical direction", "ranjith"),
@@ -176,10 +177,6 @@ def local_answer(question):
 
     if re.search(_CONTACT, q):
         return _contact_text()
-    if _has(q, "founder") or _has(q, "neeraja"):
-        f = content.FOUNDER
-        return f"{f['name']} is the {f['role']} of MANAVEX."
-
     named = [m for m in content.TEAM if any(_has(q, part.lower()) for part in m["name"].split())]
     # "aqua nest" must not also match NEST.
     without_aqua = q.replace("aqua nest", "")

@@ -33,7 +33,7 @@ class LandingTests(TestCase):
         for m in content.TEAM:
             self.assertIn(m["name"], html)
             self.assertIn(m["role"], html)
-        self.assertIn(content.FOUNDER["name"], html)
+        self.assertNotIn("Neeraja", html)  # the founder section is gone
         self.assertIn('application/ld+json', html)
         self.assertIn("csrfmiddlewaretoken", html)
 
@@ -202,9 +202,9 @@ class ClaudeGuideTests(TestCase):
 
     def test_refusal_falls_back_to_local_facts(self):
         with mock.patch("anthropic.resources.beta.messages.Messages.create", return_value=_response("", "refusal")):
-            result = assistant.answer("Who is the founder?")
+            result = assistant.answer("Who is the CTO?")
         self.assertEqual(result["source"], "local")
-        self.assertIn("Neeraja", result["answer"])
+        self.assertIn("Ranjith", result["answer"])
 
     def test_api_failure_falls_back_to_local_facts(self):
         import anthropic
@@ -223,7 +223,7 @@ class LocalAnswerTests(TestCase):
     def test_official_roles(self):
         self.assertIn("CTO", assistant.local_answer("Who is the CTO?"))
         self.assertIn("Ranjith", assistant.local_answer("Who is the CTO?"))
-        self.assertIn("Neeraja is the Founder", assistant.local_answer("Who is the founder?"))
+        self.assertNotIn("Neeraja", assistant.local_answer("Who is the founder?"))
         both = assistant.local_answer("Who handles AI?")
         self.assertIn("Charith", both)
         self.assertIn("Vignesh", both)

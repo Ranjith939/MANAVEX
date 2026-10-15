@@ -7,10 +7,11 @@ as viewport frames at fixed scroll positions (BEATS), with the site's own
 headlines, paragraphs and navigation hidden. Bubbles, chips and the scene stay.
 MANAVEX's short Why / How / What changed copy replaces the hidden text.
 
-Writes story-NN.jpg (the tour strip) and screen.jpg (the untouched first view,
-used as the monitor's texture). Re-run whenever cropdesk.in changes.
+Writes story-NN.jpg (the tour strip) and screen.jpg (the monitor's texture: a
+copy of the first beat, as the hero's scrolling headline band is always clipped). Re-run whenever cropdesk.in changes.
 --every N captures every N px instead of BEATS, for choosing new beats.
 """
+import shutil
 import sys
 from pathlib import Path
 
@@ -36,7 +37,6 @@ with sync_playwright() as pw:
     page = browser.new_page(viewport={"width": 1280, "height": 720})
     page.goto(SITE, wait_until="networkidle", timeout=90000)
     page.wait_for_timeout(6000)
-    page.screenshot(path=str(OUT / "screen.jpg"), type="jpeg", quality=80)
     page.add_style_tag(content=HIDE)
 
     story_end = page.evaluate("(() => { const r = document.querySelector('.s-story').getBoundingClientRect(); return r.bottom + scrollY - innerHeight; })()")
@@ -54,3 +54,4 @@ with sync_playwright() as pw:
         page.screenshot(path=str(OUT / f"story-{i:02d}.jpg"), type="jpeg", quality=72)
         print(f"story-{i:02d}.jpg  @ {target}px")
     browser.close()
+shutil.copy(OUT / "story-00.jpg", OUT / "screen.jpg")

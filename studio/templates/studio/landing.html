@@ -58,7 +58,10 @@
 
 <canvas id="studio-canvas" aria-hidden="true"></canvas>
 <div class="immerse" aria-hidden="true"></div>
-<div class="loader" role="progressbar" aria-label="Loading the studio"><span class="loader__bar"></span><span class="loader__label">Powering up the studio</span></div>
+<div class="loader" role="progressbar" aria-label="Loading the studio" aria-valuemin="0" aria-valuemax="100">
+  <svg class="loader__mark" viewBox="0 0 1280 853" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="loader__stroke" d="M262 510 470 178 670 515 790 185 1002 515" pathLength="1"/><circle class="loader__dot" cx="670" cy="515" r="7"/></svg>
+  <span class="loader__label">Powering up the studio</span>
+</div>
 
 <header class="nav">
   <a class="nav__brand" href="#enter" aria-label="{{ company.name }} home">
@@ -93,12 +96,6 @@
     <span class="cam" data-cam="hero" aria-hidden="true"></span>
     <div class="hero__lead">
       <h1 id="hero-title" class="hero__brand">{{ company.name }}</h1>
-      <p class="hero__sub">{{ company.positioning }}</p>
-      <div class="actions">
-        <a class="btn btn--primary" href="#contact">Start a project</a>
-        <a class="btn btn--ghost" href="#projects">Explore the builds <span aria-hidden="true">↓</span></a>
-      </div>
-      <p class="proof"><span class="sr-only">Track record: </span>{% for item in company.proof %}<span>{{ item }}</span>{% endfor %}</p>
     </div>
     <span class="cam" data-cam="wall" aria-hidden="true"></span>
   </section>
@@ -122,6 +119,7 @@
       <h2 id="project-{{ p.slug }}-title">{{ p.name }}</h2>
       {% if p.tagline %}<p class="case__tagline">{{ p.tagline }}</p>{% endif %}
       {% if p.visual %}<canvas class="fallback-screen" data-visual="{{ p.visual }}" data-accent="{{ p.accent }}" width="640" height="360" role="img" aria-label="Animated preview of {{ p.name }}"></canvas>
+      {% elif p.tour.video %}<video class="fallback-screen" src="{% static p.tour.video %}" poster="{% static p.tour.screen %}" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="{{ p.name }}, bench test video"></video>
       {% else %}<img class="fallback-screen" src="{% static p.tour.screen %}" alt="{{ p.name }}'s home page" width="1280" height="720">{% endif %}
       {% if p.metrics %}<ul class="metrics" aria-label="Key facts">{% for m in p.metrics %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
       {% if p.technologies %}<ul class="chips" aria-label="Technology">{% for t in p.technologies|slice:":5" %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
@@ -212,16 +210,6 @@
     </div>
     <div class="travel" aria-hidden="true"></div>
 
-    <span class="cam" data-cam="founder" aria-hidden="true"></span>
-    <aside class="founder" aria-labelledby="founder-title">
-      <p class="kicker">Where it started</p>
-      <h3 id="founder-title">{{ founder.name }}</h3>
-      <p class="founder__role">{{ founder.role }} · {{ company.name }}</p>
-      <p>{{ founder.summary }}</p>
-    </aside>
-    <span class="cam" data-cam="founder" aria-hidden="true"></span>
-    <div class="travel" aria-hidden="true"></div>
-
     {% for m in team %}
     <article id="team-{{ m.slug }}" class="member" style="--accent: {{ m.accent }}" aria-labelledby="team-{{ m.slug }}-name">
       <span class="cam" data-cam="desk:{{ forloop.counter0 }}" aria-hidden="true"></span>
@@ -306,6 +294,11 @@
     <span class="cam" data-cam="exit" data-light="1" aria-hidden="true"></span>
     <div class="contact__inner">
       <h2 id="contact-title">Have an idea?<br><em>Let's build it.</em></h2>
+      <ol class="steps" aria-label="How a project starts">
+        <li><span class="steps__n">01</span><strong>Tell us what you're building</strong><span>The form below, an email or a call — whatever is easiest.</span></li>
+        <li><span class="steps__n">02</span><strong>A short scoping call</strong><span>We ask about users, data, hardware and deadlines.</span></li>
+        <li><span class="steps__n">03</span><strong>A plan you can say yes to</strong><span>Scope, milestones and who on the team builds what.</span></li>
+      </ol>
       <div class="contact__grid">
       <aside class="direct" aria-labelledby="direct-title">
         <h3 id="direct-title" class="kicker">Talk to the team directly</h3>
@@ -364,25 +357,44 @@
 </main>
 
 <footer class="foot">
-  <p>© {% now "Y" %} {{ company.legal_name }}</p>
-  <nav aria-label="Footer">
-    <ul class="foot__links">
-      <li><a href="#projects">Projects</a></li>
-      <li><a href="#team">Team</a></li>
-      <li><a href="#services">Services</a></li>
-      <li><a href="#ai">Ask AI</a></li>
-      <li><a href="#contact">Contact</a></li>
-      {% if contact.github %}<li><a href="{{ contact.github }}" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></li>{% endif %}
-      {% if contact.linkedin %}<li><a href="{{ contact.linkedin }}" target="_blank" rel="noopener">LinkedIn <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></li>{% endif %}
-      {% if contact.email %}<li><a href="mailto:{{ contact.email }}">Email <span aria-hidden="true">↗</span></a></li>{% endif %}
-    </ul>
-    <ul class="foot__links foot__legal">
-      <li><a href="#privacy">Privacy Policy</a></li>
-      <li><a href="#terms">Terms</a></li>
-      <li><a href="#cookies">Cookie Settings</a></li>
-    </ul>
-  </nav>
-  <p><a href="#enter">Back to the entrance ↑</a></p>
+  <div class="foot__grid">
+    <div class="foot__brand">
+      <p class="foot__name"><img src="{% static 'studio/img/mark.svg' %}" alt="" width="28" height="28">{{ company.name }}</p>
+      <p>{{ company.positioning }}</p>
+      <p class="badge"><span class="led" aria-hidden="true"></span>{{ contact.location }}</p>
+    </div>
+    <nav class="foot__col" aria-label="Explore">
+      <p class="kicker">Explore</p>
+      <ul class="foot__links">
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#team">Team</a></li>
+        <li><a href="#services">Services</a></li>
+        <li><a href="#ai">Ask our AI</a></li>
+      </ul>
+    </nav>
+    <div class="foot__col">
+      <p class="kicker">Start a project</p>
+      <ul class="foot__links">
+        <li><a href="#inquiry">Project inquiry</a></li>
+        {% if contact.email %}<li><a href="mailto:{{ contact.email }}">{{ contact.email }}</a></li>{% endif %}
+        {% if contact.call %}<li><a href="{{ contact.call }}" target="_blank" rel="noopener">Book a discovery call <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></li>{% endif %}
+        {% if contact.github %}<li><a href="{{ contact.github }}" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></li>{% endif %}
+        {% if contact.linkedin %}<li><a href="{{ contact.linkedin }}" target="_blank" rel="noopener">LinkedIn <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></li>{% endif %}
+      </ul>
+    </div>
+    <nav class="foot__col" aria-label="Legal">
+      <p class="kicker">Legal</p>
+      <ul class="foot__links foot__legal">
+        <li><a href="#privacy">Privacy Policy</a></li>
+        <li><a href="#terms">Terms &amp; Conditions</a></li>
+        <li><a href="#cookies">Cookie Settings</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="foot__bar">
+    <p>© {% now "Y" %} {{ company.legal_name }}</p>
+    <p><a href="#enter">Back to the entrance ↑</a></p>
+  </div>
 </footer>
 
 <!-- The AI guide, as an in-world device: a desk terminal, not a chat bubble. -->

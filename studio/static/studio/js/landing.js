@@ -22,7 +22,10 @@ if (root.classList.contains('has-3d')) {
       lightmapUrl: document.body.dataset.lightmap,
       data,
       tier: root.dataset.tier,
-      onProgress: (p) => bar?.style.setProperty('--progress', p.toFixed(2)),
+      onProgress: (p) => {
+        bar?.style.setProperty('--progress', p.toFixed(2));
+        bar?.setAttribute('aria-valuenow', Math.round(p * 100));
+      },
     }))
     .then(() => root.classList.add('ready'))
     .catch((err) => {

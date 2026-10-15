@@ -294,7 +294,7 @@ PROJECTS = [
         "category": "IoT / AI / Cloud — R&D prototype",
         "context": "",
         "accent": "#3FA9D6",
-        "visual": "aquanest",
+        "visual": "",
         "problem": "Pond water conditions change beneath the surface, where they are hard to see until they become a problem.",
         "why": "By the time a pond looks wrong, the fish are already at risk.",
         "opportunity": "Sense the water at the edge, move the data through AWS, and build intelligence in stages — rules first, then anomaly detection, forecasting and risk.",
@@ -313,7 +313,63 @@ PROJECTS = [
             "A staged path from rule-based analysis to forecasting and risk classification.",
         ],
         "link": "",
+        # Monitor 05: screenshots of the Aqua Nest OS dashboard (a UI preview on demo data).
+        "tour": {
+            "url": "",
+            "screen": "studio/img/aqua-nest/story-00.jpg",
+            "steps": [
+                {
+                    "title": "The pond dashboard",
+                    "text": "Aqua Nest OS puts each pond's dissolved oxygen, pH and water temperature beside a living digital twin of the pond and a 0–100 health score. This UI preview runs on demo data.",
+                    "frames": ["studio/img/aqua-nest/story-00.jpg"],
+                },
+                {
+                    "title": "Control",
+                    "text": "One switch per piece of pond equipment — aerator, motor pump, pond light — and the feeder's schedule. The aerator cannot be switched off while a pond is oxygen-critical.",
+                    "frames": ["studio/img/aqua-nest/story-01.jpg"],
+                },
+                {
+                    "title": "The whole farm",
+                    "text": "A farm-wide view: every pond, its devices and overall health, and the alerts that need attention, such as low dissolved oxygen or pH out of range.",
+                    "frames": ["studio/img/aqua-nest/story-02.jpg"],
+                },
+            ],
+        },
         "team": [{"name": "Ranjith", "contribution": "Frontend, backend, integration, AI/ML, cloud and hardware."}],
+    },
+    {
+        "slug": "sanketa",
+        "metrics": ["2 ESP32 units", "3-button keypads", "16×2 LCD readout"],
+        "kind": "iot",
+        "name": "Sanketa",
+        "tagline": "One button press, one message on the other unit's screen",
+        "category": "IoT / Embedded — prototype",
+        "context": "",
+        "accent": "#E8B33C",
+        "visual": "",
+        "flow": ["Button press", "ESP32", "Coded message", "ESP32", "LCD"],
+        "what": "Sanketa is an embedded signalling prototype. Two ESP32 units each have a three-button keypad and a 16×2 LCD; pressing a button on one unit sends a short coded message, such as SOS, that appears on the other unit's screen.",
+        "technologies": ["ESP32", "Push-button keypad", "16×2 LCD", "Embedded firmware"],
+        "link": "",
+        # Monitor 06: the bench test video (tools: ffmpeg, no audio) plays on the monitor.
+        "tour": {
+            "url": "",
+            "screen": "studio/img/sanketa/story-00.jpg",
+            "video": "studio/video/sanketa.mp4",
+            "steps": [
+                {
+                    "title": "On the bench",
+                    "text": "Two ESP32 units, each wired to a three-button keypad and a 16×2 LCD.",
+                    "frames": ["studio/img/sanketa/story-00.jpg"],
+                },
+                {
+                    "title": "Press, receive",
+                    "text": "A press on one unit's keypad sends a short coded message; the other unit shows it on its LCD — here, \"RX: SOS\".",
+                    "frames": ["studio/img/sanketa/story-01.jpg"],
+                },
+            ],
+        },
+        "team": [],
     },
 ]
 
@@ -339,7 +395,7 @@ TEAM = [
             "Co-leads technology direction with Ranjith",
         ],
         "specialties": ["Product Vision", "Product Engineering", "Backend", "APIs", "Databases", "Client Solutions"],
-        "desk": "A gold MacBook Air, a notebook of client plans, an IoT prototyping kit and a BMW M4 GT3 model.",
+        "desk": "A portrait code monitor and a main screen on a riser, a gold MacBook Air, an IoT prototyping kit, a white RGB keyboard, a superhero figurine, toy cars and a KYRDA motorcycle helmet.",
         "photo": "studio/img/team/jaswant.jpg",  # desk photo frame; without one the frame shows a monogram
     },
     {
@@ -352,6 +408,7 @@ TEAM = [
         "visual": "ranjith",
         # A real capture for his ultrawide, in place of the drawn "ranjith" screen.
         "screen": "studio/img/team/ranjith-screen.webp",
+        "screen2": "studio/img/team/ranjith-screen2.webp",  # the monitor above it
         "flow": ["Code", "Architecture", "Full-stack", "3D", "Product"],
         "summary": "Sets MANAVEX's technical direction and leads full-stack development, from application architecture to 3D modelling and rendering inside products.",
         "responsibilities": [
@@ -364,7 +421,7 @@ TEAM = [
             "Technical budgeting and infrastructure/software cost planning",
         ],
         "specialties": ["Technology", "Full-Stack Development", "Architecture", "3D Modelling", "3D Rendering"],
-        "desk": "An ultrawide monitor, an RGB mechanical keyboard, a Newton's cradle, an adventure-motorcycle figurine, a Diet Coke in a clamp-on cup holder, sketches and a desktop 3D printer.",
+        "desk": "An ultrawide with a second monitor above it, an RGB mechanical keyboard, a Newton's cradle, an adventure-motorcycle figurine, a Diet Coke in a clamp-on cup holder, 3D-design sketches and a desktop 3D printer.",
         "photo": "studio/img/team/ranjith.jpg",
     },
     {
@@ -385,7 +442,7 @@ TEAM = [
             "Reliable releases and infrastructure issue investigation",
         ],
         "specialties": ["Cybersecurity", "Infrastructure", "Cloud", "Deployment", "Reliability"],
-        "desk": "A server rack, a laptop with a hardware security key and a network switch.",
+        "desk": "A server rack, a laptop with a hardware security key, a network switch, a two-bay NAS and a Wi-Fi router.",
     },
     {
         "slug": "charith",
@@ -406,7 +463,7 @@ TEAM = [
             "Coordinates AI/ML work with Vignesh",
         ],
         "specialties": ["AI", "Machine Learning", "Model Development", "Model Evaluation"],
-        "desk": "Dual screens with training curves, a GPU workstation and stacks of research notes.",
+        "desk": "Dual screens with training curves, a GPU workstation, a graphics card on a display stand and stacks of research notes.",
     },
     {
         "slug": "vignesh",
@@ -426,25 +483,19 @@ TEAM = [
             "Supports Charith with AI/ML implementation and integration",
         ],
         "specialties": ["Agentic AI", "Chatbots", "Conversational Flows", "Tool Integrations"],
-        "desk": "A monitor and tablet running a live chat, a voice-assistant puck and the team's roadmap board.",
+        "desk": "A monitor and tablet running a live chat, a voice-assistant puck, a little desk robot and the team's roadmap board.",
     },
 ]
 
-# The project wall: one monitor per project. NEST has no monitor of its own; the
-# AI guide still knows it, and it still counts as shipped for CropNow.
-WALL = [p for p in PROJECTS if p["slug"] != "nest"]
+# The project wall: one monitor per project. NEST and HOUSEMAX have no monitor of
+# their own; the AI guide still knows both, and NEST still counts as shipped for CropNow.
+WALL = [p for p in PROJECTS if p["slug"] not in ("nest", "housemax")]
 
 # Who we have shipped production systems for, read off the projects' own records.
 PARTNERS = [
     {"name": "CropNow", "projects": [p["name"] for p in PROJECTS if p["context"] == "Built for CropNow"]},
     {"name": "ATEON Labs", "projects": ["ATEON Labs"]},
 ]
-
-FOUNDER = {
-    "name": "Neeraja",
-    "role": "Founder",
-    "summary": "Neeraja holds the founder recognition for MANAVEX.",
-}
 
 SHARED = [
     {"pair": "Jaswant + Ranjith", "area": "Product", "detail": "Product planning and engineering decisions"},
@@ -493,7 +544,6 @@ def knowledge():
         "services": SERVICES,
         "capabilities": CAPABILITIES,
         "projects": PROJECTS,
-        "founder": FOUNDER,
         "team": TEAM,
         "shared_responsibilities": SHARED,
         "faqs": FAQS,

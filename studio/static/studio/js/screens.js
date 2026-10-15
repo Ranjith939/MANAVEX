@@ -496,20 +496,6 @@ const OTHER = {
     label(c, 'MX-GUIDE · STUDIO TERMINAL', W / 2, H * 0.16, 28 * s, a);
     c.textAlign = 'left';
   },
-  founder(c, W, H, t, a, data) {
-    const g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#2b241b'); g.addColorStop(1, '#14110d');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    const s = W / 512;
-    c.strokeStyle = 'rgba(255,217,160,0.45)'; c.lineWidth = 2 * s;
-    c.strokeRect(28 * s, 28 * s, W - 56 * s, H - 56 * s);
-    c.textAlign = 'center';
-    label(c, (data.name || '').toUpperCase(), W / 2, H * 0.44, 74 * s, '#f6ecdc', FONT, 600);
-    c.fillStyle = '#ffd9a0'; c.fillRect(W / 2 - 40 * s, H * 0.5, 80 * s, 3 * s);
-    label(c, (data.role || '').toUpperCase(), W / 2, H * 0.6, 28 * s, '#ffd9a0', MONO);
-    label(c, 'MANAVEX', W / 2, H * 0.86, 30 * s, 'rgba(246,236,220,0.55)', MONO);
-    c.textAlign = 'left';
-  },
   // Roadmap board beside the last desk: one sticky note per project (content.PROJECTS).
   board(c, W, H, t, a, data) {
     c.fillStyle = a; c.fillRect(0, 0, W, H);
@@ -536,6 +522,97 @@ const OTHER = {
       label(c, cat, -nw / 2 + 14 * s, 30 * s, fit(c, cat, 12 * s, nw - 28 * s, MONO, 500), 'rgba(29,31,34,0.7)', MONO, 500);
       c.restore();
     });
+  },
+  // Ranjith's papers: pencil-and-ink 3D design sketches on squared paper. Variant 0
+  // is an isometric drawing of a studio desk with dimensions; variant 1 a mesh
+  // topology study (wireframe sphere, torus and an axis gizmo). Drawn once.
+  sketch(c, W, H, t, a, data) {
+    if (!data.still) {
+      const s = (data.still = document.createElement('canvas'));
+      s.width = W; s.height = H;
+      const g = s.getContext('2d');
+      const k = W / 700, ink = 'rgba(38,42,52,0.85)', blue = 'rgba(47,93,158,0.85)';
+      g.fillStyle = '#efe9dc'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(80,120,190,0.14)'; g.lineWidth = 1;
+      g.beginPath();
+      for (let x = 0; x < W; x += 20 * k) { g.moveTo(x, 0); g.lineTo(x, H); }
+      for (let y = 0; y < H; y += 20 * k) { g.moveTo(0, y); g.lineTo(W, y); }
+      g.stroke();
+      g.lineCap = g.lineJoin = 'round';
+      const line = (pts, color = ink, w = 1.6) => {
+        g.strokeStyle = color; g.lineWidth = w * k;
+        g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+      };
+      const text = (str, x, y, size, color = ink, italic = true) => {
+        g.font = `${italic ? 'italic ' : ''}500 ${size * k}px ${FONT}`; g.fillStyle = color; g.fillText(str, x, y);
+      };
+      if (!data.variant) {
+        // Isometric desk: top, legs, monitor; dimension line along the front.
+        const cx = 330 * k, cy = 250 * k, u = 150 * k;
+        const iso = (x, y, z) => [cx + (x - z) * 0.866 * u, cy - y * u + (x + z) * 0.5 * u];
+        const boxEdges = (x0, y0, z0, x1, y1, z1, color, w) => {
+          const v = [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]].map((p) => iso(...p));
+          [[0, 1, 2, 3, 0], [4, 5, 6, 7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach((e) => line(e.map((i) => v[i]), color, w));
+        };
+        boxEdges(-0.8, 0.72, -0.4, 0.8, 0.76, 0.4, ink, 1.8);
+        [[-0.72, -0.32], [0.72, -0.32], [-0.72, 0.32], [0.72, 0.32]].forEach(([x, z]) => boxEdges(x - 0.03, 0, z - 0.03, x + 0.03, 0.72, z + 0.03, ink, 1.2));
+        boxEdges(-0.33, 0.95, -0.27, 0.33, 1.33, -0.24, ink, 1.6);
+        boxEdges(-0.02, 0.76, -0.27, 0.02, 0.95, -0.24, ink, 1.1);
+        const [ax, ay] = iso(-0.8, 0.76, 0.55), [bx, by] = iso(0.8, 0.76, 0.55);
+        line([[ax, ay], [bx, by]], blue, 1.2);
+        [[ax, ay], [bx, by]].forEach(([x, y]) => line([[x, y - 6 * k], [x, y + 6 * k]], blue, 1.2));
+        text('1600', (ax + bx) / 2 - 10 * k, (ay + by) / 2 + 22 * k, 16, blue, false);
+        text('STUDIO DESK — v3', 26 * k, 40 * k, 22);
+        text('top: walnut 45 mm · monitor arm @ 260', 26 * k, 66 * k, 13, blue);
+        text('REV B', W - 90 * k, H - 24 * k, 15);
+      } else {
+        // Topology study: wireframe sphere, a torus, axis gizmo, notes.
+        const sx = 230 * k, sy = 215 * k, r = 120 * k;
+        g.save(); g.translate(sx, sy);
+        line(Array.from({ length: 65 }, (_, i) => [Math.cos(i / 64 * TAU) * r, Math.sin(i / 64 * TAU) * r]), ink, 1.8);
+        for (let i = 1; i < 6; i++) { // latitudes, then meridians
+          const yy = (-1 + i / 3) * r, rr = Math.sqrt(Math.max(0, r * r - yy * yy));
+          g.strokeStyle = ink; g.lineWidth = 1.1 * k; g.beginPath(); g.ellipse(0, yy, rr, rr * 0.28, 0, 0, TAU); g.stroke();
+          const ex = Math.cos(i / 6 * Math.PI) * r;
+          g.beginPath(); g.ellipse(0, 0, Math.abs(ex), r, 0, 0, TAU); g.stroke();
+        }
+        g.restore();
+        g.strokeStyle = ink; g.lineWidth = 1.6 * k;
+        [[1, 0.42], [0.55, 0.2]].forEach(([s1, s2]) => { g.beginPath(); g.ellipse(520 * k, 150 * k, 110 * k * s1, 110 * k * s2, -0.2, 0, TAU); g.stroke(); });
+        const ox = 480 * k, oy = 330 * k;
+        [['#c0392b', 50, 0, 'x'], ['#2e8b57', 0, -50, 'y'], ['#2f5d9e', -32, 28, 'z']].forEach(([col, dx, dy, lab]) => {
+          line([[ox, oy], [ox + dx * k, oy + dy * k]], col, 2.2);
+          text(lab, ox + dx * k * 1.18, oy + dy * k * 1.18 + 5 * k, 15, col, false);
+        });
+        text('MESH / TOPOLOGY', 26 * k, 40 * k, 22);
+        text('quads only · edge loops at the seams', 26 * k, 66 * k, 13, blue);
+        text('UV ✓', W - 90 * k, H - 24 * k, 15);
+      }
+    }
+    c.drawImage(data.still, 0, 0);
+  },
+  // MANAVEX in neon on the left wall: glowing tubes on a dark board, with the odd
+  // flicker a real neon has.
+  neon(c, W, H, t, a) {
+    c.fillStyle = '#07080a'; c.fillRect(0, 0, W, H);
+    const s = W / 1024;
+    const flick = Math.sin(t * 23) > 0.985 || Math.sin(t * 0.7 + 1) > 0.995 ? 0.55 : 1;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `600 ${150 * s}px ${FONT}`;
+    c.lineJoin = 'round';
+    const word = 'MANAVEX', x = W / 2, y = H * 0.44;
+    c.globalAlpha = flick;
+    [[70, 0.3, 22], [40, 0.5, 14], [18, 0.8, 9], [6, 1, 6], [0, 1, 3]].forEach(([blur, alpha, w]) => {
+      c.shadowColor = a; c.shadowBlur = blur * s;
+      c.strokeStyle = blur ? rgba(a, alpha) : '#e9fbff'; c.lineWidth = w * s;
+      c.strokeText(word, x, y);
+    });
+    c.shadowBlur = 0;
+    c.font = `500 ${30 * s}px ${MONO}`;
+    c.shadowColor = '#ff7ac6'; c.fillStyle = '#ffd1ea';
+    [26, 10].forEach((blur) => { c.shadowBlur = blur * s; c.fillText('ENGINEERING  STUDIO', x, H * 0.82); });
+    c.shadowBlur = 0; c.globalAlpha = 1;
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   },
   // A member's visiting card, standing on their desk (scene.js): clicking it opens
   // their full card. Paper-white so it reads in the dark room.
