@@ -45,7 +45,7 @@ h1 { font-size: clamp(2.8rem, 8vw, 6.4rem); letter-spacing: -0.045em; }
 /* The wordmark (studio/_wordmark.html) stands in for the brand name everywhere. */
 .wordmark { display: block; height: auto; overflow: visible; }
 .hero__brand { line-height: 0; color: var(--ink); filter: drop-shadow(0 2px 18px rgba(0, 0, 0, 0.6)); }
-.hero__brand .wordmark { width: min(100%, 880px); }
+.hero__brand .wordmark { width: min(100%, 760px); }
 h2 { font-size: clamp(2rem, 4.6vw, 3.6rem); letter-spacing: -0.035em; }
 h3 { font-size: clamp(1.3rem, 2.4vw, 1.75rem); }
 p { margin: 0 0 1em; color: var(--ink-2); text-wrap: pretty; }
@@ -93,9 +93,7 @@ em { font-style: normal; color: var(--accent); }
 }
 :root:not(.has-3d) .nav { background: rgba(11, 12, 14, 0.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .nav__brand { display: flex; align-items: center; color: var(--ink); text-decoration: none; }
-.nav__brand .wordmark { width: 118px; stroke-width: 18; }
-/* The wordmark's M carries the studio's cool accent in the nav. */
-.nav__brand .wordmark__m { stroke: var(--cool); }
+.nav__brand .wordmark { width: 132px; }
 .nav nav { margin-left: auto; }
 .nav__links { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; }
 .nav__links a { font-size: 0.9rem; color: var(--ink-2); text-decoration: none; }
@@ -464,7 +462,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--cool); outl
 .foot__brand { display: grid; gap: 12px; max-width: 36ch; }
 .foot__brand .badge { margin: 0; }
 .foot .foot__name { color: var(--ink); }
-.foot .foot__name .wordmark { width: 150px; stroke-width: 16; }
+.foot .foot__name .wordmark { width: 170px; }
 .foot__col .kicker { margin-bottom: 0.9em; }
 .foot__bar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--line); }
 .foot__bar a { color: var(--ink-2); }

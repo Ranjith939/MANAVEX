@@ -65,7 +65,7 @@
 
 <header class="nav">
   <a class="nav__brand" href="#enter" aria-label="{{ company.name }} home">
-    {% include "studio/_wordmark.html" %}
+    {% include "studio/_wordmark.html" with uid="nav" %}
   </a>
   <nav aria-label="Primary">
     <ul class="nav__links">
@@ -95,7 +95,7 @@
   <section id="enter" class="hero" aria-labelledby="hero-title">
     <span class="cam" data-cam="hero" aria-hidden="true"></span>
     <div class="hero__lead">
-      <h1 id="hero-title" class="hero__brand"><span class="sr-only">{{ company.name }}</span>{% include "studio/_wordmark.html" %}</h1>
+      <h1 id="hero-title" class="hero__brand"><span class="sr-only">{{ company.name }}</span>{% include "studio/_wordmark.html" with uid="hero" %}</h1>
       <p class="hero__line">{{ company.positioning }}</p>
     </div>
     <span class="cam" data-cam="wall" aria-hidden="true"></span>
@@ -360,7 +360,7 @@
 <footer class="foot">
   <div class="foot__grid">
     <div class="foot__brand">
-      <p class="foot__name"><span class="sr-only">{{ company.name }}</span>{% include "studio/_wordmark.html" %}</p>
+      <p class="foot__name"><span class="sr-only">{{ company.name }}</span>{% include "studio/_wordmark.html" with uid="foot" %}</p>
       <p>{{ company.positioning }}</p>
       <p class="badge"><span class="led" aria-hidden="true"></span>{{ contact.location }}</p>
     </div>
