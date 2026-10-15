@@ -1,0 +1,72 @@
+{% comment %}
+Loading-screen artwork: blueprint sketches of what the studio builds, drawn
+only in strokes (no images, no text). landing.js gives every shape
+pathLength=1; each group draws itself as --progress passes its delay --d.
+{% endcomment %}
+<svg class="loader__art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <!-- Studio floor: a perspective grid running to the horizon under the logo. -->
+  <g class="sk" style="--d:0">
+    <path d="M800 640 L-400 900 M800 640 L0 900 M800 640 L320 900 M800 640 L620 900 M800 640 L980 900 M800 640 L1280 900 M800 640 L1600 900 M800 640 L2000 900"/>
+    <path d="M220 700 H1380 M60 745 H1540 M-100 810 H1700 M-300 885 H1900"/>
+  </g>
+
+  <!-- AI: a node graph, top left. -->
+  <g class="sk" style="--d:0.15">
+    <path d="M120 120 L230 90 L340 150 L200 220 L120 120 M230 90 L200 220 M340 150 L320 260 L200 220 M340 150 L450 110 L470 230 L320 260 M450 110 L340 150"/>
+    <circle cx="120" cy="120" r="7"/><circle cx="230" cy="90" r="7"/><circle cx="340" cy="150" r="14"/><circle cx="340" cy="150" r="4"/>
+    <circle cx="200" cy="220" r="7"/><circle cx="320" cy="260" r="7"/><circle cx="450" cy="110" r="7"/><circle cx="470" cy="230" r="10"/>
+    <circle cx="340" cy="150" r="46" class="sk--dash"/>
+  </g>
+
+  <!-- Web: a dashboard on a monitor, top right. -->
+  <g class="sk" style="--d:0.3">
+    <rect x="1180" y="80" width="320" height="190" rx="6"/>
+    <rect x="1192" y="92" width="296" height="150"/>
+    <path d="M1320 270 V300 M1290 300 H1370 M1192 108 H1488"/>
+    <path d="M1205 125 V230 H1478"/>
+    <path d="M1205 225 L1240 200 L1275 210 L1310 170 L1345 180 L1380 140 L1415 155 L1450 120 L1475 128"/>
+    <path d="M1222 230 V214 M1252 230 V206 M1282 230 V218 M1312 230 V196 M1342 230 V210" class="sk--faint"/>
+    <circle cx="1201" cy="100" r="2.5"/><circle cx="1210" cy="100" r="2.5"/><circle cx="1219" cy="100" r="2.5"/>
+  </g>
+
+  <!-- Agriculture: a leaf and a field sensor, left. -->
+  <g class="sk" style="--d:0.45">
+    <path d="M90 440 C120 340 220 300 300 320 C280 400 200 452 90 440 Z"/>
+    <path d="M90 440 Q190 382 300 320 M132 418 Q138 392 128 368 M170 397 Q182 368 176 340 M210 375 Q228 350 228 326 M150 410 Q176 420 200 418 M196 386 Q224 394 246 388"/>
+    <path d="M330 470 V372 M316 372 H344 V346 H316 Z M322 346 V330 M338 346 V334"/>
+    <path d="M310 470 H352" class="sk--faint"/>
+  </g>
+
+  <!-- Robotics: an arm with three joints and a gripper, lower left. -->
+  <g class="sk" style="--d:0.6">
+    <ellipse cx="200" cy="800" rx="90" ry="22"/><ellipse cx="200" cy="770" rx="90" ry="22"/>
+    <path d="M110 800 V770 M290 800 V770"/>
+    <circle cx="200" cy="740" r="26"/>
+    <path d="M211.8 747.6 L301.8 607.6 M188.2 732.4 L278.2 592.4"/>
+    <circle cx="290" cy="600" r="20"/><circle cx="290" cy="600" r="6"/>
+    <path d="M295.5 591.7 L175.5 511.7 M284.5 608.3 L164.5 528.3"/>
+    <circle cx="170" cy="520" r="12"/>
+    <path d="M170 520 L140 505 L128 520 M170 520 L150 540 L136 532"/>
+    <path d="M40 640 A200 200 0 0 1 380 650" class="sk--dash"/>
+  </g>
+
+  <!-- IoT: a circuit board with a chip, traces, vias and an antenna, lower right. -->
+  <g class="sk" style="--d:0.75">
+    <rect x="1270" y="600" width="260" height="220" rx="8"/>
+    <circle cx="1284" cy="614" r="5"/><circle cx="1516" cy="614" r="5"/><circle cx="1284" cy="806" r="5"/><circle cx="1516" cy="806" r="5"/>
+    <rect x="1360" y="660" width="80" height="80" rx="3"/>
+    <path d="M1368 660 V652 M1381 660 V652 M1394 660 V652 M1407 660 V652 M1420 660 V652 M1433 660 V652 M1368 748 V740 M1381 748 V740 M1394 748 V740 M1407 748 V740 M1420 748 V740 M1433 748 V740 M1352 668 H1360 M1352 681 H1360 M1352 694 H1360 M1352 707 H1360 M1352 720 H1360 M1352 733 H1360 M1440 668 H1448 M1440 681 H1448 M1440 694 H1448 M1440 707 H1448 M1440 720 H1448 M1440 733 H1448"/>
+    <path d="M1381 652 V625 L1401 605 H1470 M1448 694 H1480 L1500 674 V632 M1448 720 H1490 L1510 740 V788 M1394 748 V780 L1374 800 H1302 M1352 707 H1310 L1295 692 V642"/>
+    <circle cx="1474" cy="605" r="4"/><circle cx="1500" cy="628" r="4"/><circle cx="1510" cy="792" r="4"/><circle cx="1298" cy="800" r="4"/><circle cx="1295" cy="638" r="4"/>
+    <path d="M1290 832 H1310 V820 H1322 V832 H1334 V820 H1346 V832 H1358 V820 H1370 V832" class="sk--faint"/>
+  </g>
+
+  <!-- Drafting marks: dimension lines, crosshairs and a compass ring round the logo. -->
+  <g class="sk sk--faint" style="--d:0.9">
+    <path d="M420 300 H1180 M420 292 V308 M1180 292 V308 M560 300 V306 M700 300 V306 M840 300 V306 M980 300 V306 M1120 300 V306"/>
+    <path d="M1250 420 V520 M1242 420 H1258 M1242 520 H1258"/>
+    <circle cx="80" cy="560" r="16"/><path d="M56 560 H104 M80 536 V584"/>
+    <circle cx="1540" cy="430" r="16"/><path d="M1516 430 H1564 M1540 406 V454"/>
+    <ellipse cx="800" cy="460" rx="470" ry="190" class="sk--dash"/>
+  </g>
+</svg>

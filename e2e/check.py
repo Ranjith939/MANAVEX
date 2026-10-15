@@ -58,6 +58,12 @@ with sync_playwright() as pw:
     except Exception:
         failures.append("3D studio never became ready")
     page.wait_for_timeout(2500)  # first frames compile shaders
+    page.screenshot(path=str(OUT / "d_loader_done.png"))  # loader holding "Scroll down"
+    if page.locator(".loader").is_visible():
+        page.locator(".loader").click()  # a visitor's first click dismisses it
+        page.wait_for_timeout(1000)
+        if page.locator(".loader").is_visible():
+            failures.append("loader did not dismiss after a click")
     print("mode:", page.evaluate("document.documentElement.className"))
     for i, (pose, offset) in enumerate(STOPS):
         scroll_to_marker(page, pose, offset)

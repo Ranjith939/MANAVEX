@@ -15,6 +15,8 @@ initChat();
 // start the scene, and fall back to the plain page if WebGL fails.
 if (root.classList.contains('has-3d')) {
   const bar = document.querySelector('.loader');
+  // The loader's sketches and logo outline draw by dash offset: normalise each length to 1.
+  bar?.querySelectorAll('.loader__art .sk > :not(.sk--dash), .loader__trace path').forEach((el) => el.setAttribute('pathLength', '1'));
   import('studio/scene')
     .then(({ startStudio }) => startStudio({
       canvas: document.getElementById('studio-canvas'),
@@ -27,7 +29,17 @@ if (root.classList.contains('has-3d')) {
         bar?.setAttribute('aria-valuenow', Math.round(p * 100));
       },
     }))
-    .then(() => root.classList.add('ready'))
+    .then(() => {
+      root.classList.add('ready');
+      bar?.setAttribute('aria-valuenow', '100');
+      // The loader stays up showing "Scroll down" until the visitor scrolls, clicks or presses a key.
+      const enter = () => {
+        root.classList.add('entered');
+        ['scroll', 'wheel', 'touchmove', 'keydown'].forEach((t) => removeEventListener(t, enter));
+      };
+      ['scroll', 'wheel', 'touchmove', 'keydown'].forEach((t) => addEventListener(t, enter, { passive: true }));
+      bar?.addEventListener('click', enter, { once: true });
+    })
     .catch((err) => {
       console.warn('Studio 3D unavailable, showing the plain page.', err);
       root.classList.remove('has-3d');

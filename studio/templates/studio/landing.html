@@ -59,8 +59,13 @@
 <canvas id="studio-canvas" aria-hidden="true"></canvas>
 <div class="immerse" aria-hidden="true"></div>
 <div class="loader" role="progressbar" aria-label="Loading the studio" aria-valuemin="0" aria-valuemax="100">
-  <svg class="loader__mark" viewBox="0 0 1280 853" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="loader__stroke" d="M262 510 470 178 670 515 790 185 1002 515" pathLength="1"/><circle class="loader__dot" cx="670" cy="515" r="7"/></svg>
-  <span class="loader__label">Powering up the studio</span>
+  {% include "studio/_loader_art.html" %}
+  <div class="loader__logo" aria-hidden="true">
+    <div class="loader__trace">{% include "studio/_wordmark.html" with uid="loader-trace" %}</div>
+    <div class="loader__fill">{% include "studio/_wordmark.html" with uid="loader-fill" %}</div>
+    <span class="loader__scan"></span>
+  </div>
+  <p class="loader__scroll">Scroll down<span class="loader__chev" aria-hidden="true"></span></p>
 </div>
 
 <header class="nav">
