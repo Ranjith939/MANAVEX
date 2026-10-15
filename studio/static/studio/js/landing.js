@@ -32,13 +32,7 @@ if (root.classList.contains('has-3d')) {
     .then(() => {
       root.classList.add('ready');
       bar?.setAttribute('aria-valuenow', '100');
-      // The loader stays up showing "Scroll down" until the visitor scrolls, clicks or presses a key.
-      const enter = () => {
-        root.classList.add('entered');
-        ['scroll', 'wheel', 'touchmove', 'keydown'].forEach((t) => removeEventListener(t, enter));
-      };
-      ['scroll', 'wheel', 'touchmove', 'keydown'].forEach((t) => addEventListener(t, enter, { passive: true }));
-      bar?.addEventListener('click', enter, { once: true });
+      if (bar) initStory(bar);
     })
     .catch((err) => {
       console.warn('Studio 3D unavailable, showing the plain page.', err);
@@ -47,6 +41,115 @@ if (root.classList.contains('has-3d')) {
     });
 } else {
   startFallbackScreens();
+}
+
+// ------------------------------------------------------ the wordless story
+// The loader stays up after loading, showing "Scroll down". The page's first
+// stretch (.story, 600vh) then scrolls a story told only in pictures: the view
+// travels sketch to sketch in data-step order, following data from a field
+// sensor to the AI; each sketch fills with colour as it is reached while a
+// pulse runs the route between them. The view then pulls back to the whole
+// coloured system, the logo returns, and the loader fades into the studio.
+// Scrolling back replays it; a click fast-forwards to the studio.
+function initStory(loader) {
+  const track = document.querySelector('.story');
+  const art = loader.querySelector('.loader__art');
+  const logo = loader.querySelector('.loader__logo');
+  if (!track || !art || !logo) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cl = (v) => Math.min(1, Math.max(0, v));
+  const sm = (t) => t * t * (3 - 2 * t);
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const FULL = [0, 0, 1600, 900];
+
+  // One stop per data-step: the union of its groups' boxes, framed 16:9 with room around it.
+  const stops = [];
+  art.querySelectorAll('.sk[data-step]').forEach((g) => {
+    const b = g.getBBox();
+    const s = (stops[Number(g.dataset.step) - 1] ||= { groups: [], x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
+    s.groups.push(g);
+    s.x0 = Math.min(s.x0, b.x); s.y0 = Math.min(s.y0, b.y);
+    s.x1 = Math.max(s.x1, b.x + b.width); s.y1 = Math.max(s.y1, b.y + b.height);
+  });
+  for (const s of stops) {
+    const cx = (s.x0 + s.x1) / 2, cy = (s.y0 + s.y1) / 2;
+    const w = Math.max(560, Math.max(s.x1 - s.x0, ((s.y1 - s.y0) * 16) / 9) * 1.9);
+    s.c = [cx, cy];
+    s.box = [cx - w / 2, cy - (w * 9) / 32, w, (w * 9) / 16];
+  }
+  const N = stops.length;
+
+  // The route: gentle arcs through the stops' centres; cum[i] is its length at stop i.
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const route = art.querySelector('.loader__route');
+  const trail = art.querySelector('.loader__trail');
+  const pulse = art.querySelector('.loader__pulse');
+  let d = `M${stops[0].c.join(' ')}`;
+  const cum = [0];
+  for (let i = 1; i < N; i++) {
+    const [ax, ay] = stops[i - 1].c, [bx, by] = stops[i].c;
+    const q = `Q${(ax + bx) / 2} ${Math.min(ay, by) - 70} ${bx} ${by}`;
+    const piece = document.createElementNS(svgNS, 'path');
+    piece.setAttribute('d', `M${ax} ${ay} ${q}`);
+    cum.push(cum[i - 1] + piece.getTotalLength());
+    d += ` ${q}`;
+  }
+  route.setAttribute('d', d);
+  const L = cum[N - 1];
+
+  // Timeline over story progress s (0-1).
+  const A = 0.06, B = 0.76, seg = (B - A) / N;
+  function frame() {
+    const s = cl(scrollY / track.offsetHeight);
+    loader.classList.toggle('story-on', s > 0.002);
+    loader.style.setProperty('--story', s.toFixed(4));
+    // Colour arrives at each sketch in the first half of its stop.
+    stops.forEach((st, i) => {
+      const f = still ? (s > A ? 1 : 0) : cl((s - (A + i * seg)) / (seg * 0.45));
+      st.groups.forEach((g) => g.style.setProperty('--fill', f.toFixed(3)));
+    });
+    // Where along the tour: stop k, f through it (hold, then travel to the next).
+    const u = (s - A) / seg, k = Math.max(0, Math.min(N - 1, Math.floor(u))), f = u - k;
+    const go = k < N - 1 ? sm(cl((f - 0.5) / 0.5)) : 0;
+    let box = FULL;
+    if (!still) {
+      if (s < A) box = mix(FULL, stops[0].box, sm(s / A));
+      else if (s < B) box = mix(stops[k].box, stops[Math.min(k + 1, N - 1)].box, go);
+      else box = mix(stops[N - 1].box, FULL, sm(cl((s - B) / 0.09)));
+    }
+    art.setAttribute('viewBox', box.map((v) => v.toFixed(1)).join(' '));
+    // The data pulse and the lit trail behind it.
+    const pos = s < A ? 0 : s >= B ? L : cum[k] + (cum[Math.min(k + 1, N - 1)] - cum[k]) * go;
+    // The trail is redrawn up to the pulse (dash offsets misbehave with non-scaling strokes).
+    const lit = [];
+    for (let l = 0; l < pos; l += 12) { const q = route.getPointAtLength(l); lit.push(`${q.x.toFixed(1)} ${q.y.toFixed(1)}`); }
+    const p = route.getPointAtLength(pos);
+    lit.push(`${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
+    trail.setAttribute('d', pos > 0 ? `M${lit.join(' L')}` : '');
+    pulse.setAttribute('cx', p.x.toFixed(1));
+    pulse.setAttribute('cy', p.y.toFixed(1));
+    pulse.setAttribute('r', ((7 * box[2]) / 1600).toFixed(2));
+    pulse.style.opacity = s > A * 0.5 && s < B + 0.08 ? 1 : 0;
+    route.style.opacity = cl(s / A);
+    // The logo steps back for the tour, returns over the whole system, then the
+    // loader opens into the studio as the logo grows through the viewer.
+    const out = cl(s / 0.04), back = sm(cl((s - 0.84) / 0.07)), through = sm(cl((s - 0.93) / 0.07));
+    logo.style.opacity = Math.max(1 - out, back);
+    logo.style.transform = `scale(${((1 - out * 0.15) * (1 - back) + back) * (1 + through * 0.6)})`;
+    art.style.opacity = 1 - back * 0.4;
+    loader.style.opacity = 1 - through;
+    loader.style.visibility = s >= 1 ? 'hidden' : '';
+  }
+  let queued = false;
+  const request = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; frame(); });
+  };
+  addEventListener('scroll', request, { passive: true });
+  addEventListener('resize', request);
+  loader.addEventListener('click', () => scrollTo({ top: track.offsetHeight, behavior: still ? 'auto' : 'smooth' }));
+  frame();
 }
 
 // ----------------------------------------------- inline screen previews

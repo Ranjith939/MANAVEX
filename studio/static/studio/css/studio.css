@@ -149,7 +149,6 @@ em { font-style: normal; color: var(--accent); }
   transition: opacity 0.8s ease, visibility 0s 0.8s;
 }
 .has-3d.ready .loader { cursor: pointer; }
-.has-3d.entered .loader { opacity: 0; visibility: hidden; pointer-events: none; }
 
 .loader__art { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: rgba(150, 190, 215, 0.24); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 .loader__art * { vector-effect: non-scaling-stroke; }
@@ -157,7 +156,20 @@ em { font-style: normal; color: var(--accent); }
 .loader__art .sk > :not(.sk--dash) { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--draw)); transition: stroke-dashoffset 0.7s ease; }
 .loader__art .sk--dash { stroke-dasharray: 5 9; opacity: var(--draw); transition: opacity 0.7s ease; }
 .loader__art .sk--faint, .loader__art .sk--faint * { stroke: rgba(150, 190, 215, 0.14); }
-.has-3d.ready .loader__art { opacity: 0.75; transition: opacity 1.2s ease; }
+.has-3d.ready .loader:not(.story-on) .loader__art { opacity: 0.75; }
+/* The story (landing.js): fills and line colours arrive per sketch with --fill. */
+.loader__art .f { fill: var(--f); fill-opacity: calc(var(--fill, 0) * var(--fo, 0.85)); }
+.loader__art .sk[data-step] { stroke: color-mix(in oklab, var(--c) calc(var(--fill, 0) * 90%), rgba(150, 190, 215, 0.24)); }
+.loader__route { fill: none; stroke: rgba(111, 211, 255, 0.22); stroke-dasharray: 3 9; opacity: 0; }
+.loader__trail { fill: none; stroke: var(--cool); stroke-width: 2; opacity: 0.85; }
+.loader__pulse { fill: #f4fbff; stroke: var(--cool); stroke-width: 3; opacity: 0; transition: opacity 0.4s ease; }
+.story { display: none; }
+.has-3d .story { display: block; height: 600vh; }
+@media (prefers-reduced-motion: reduce) { .has-3d .story { height: 200vh; } }
+.loader__bar { position: absolute; left: 50%; bottom: calc(7vh + env(safe-area-inset-bottom, 0px)); width: 160px; height: 2px; margin-left: -80px; background: rgba(255, 255, 255, 0.12); opacity: 0; transition: opacity 0.5s ease; }
+.loader__bar i { position: absolute; inset: 0; background: var(--warm); transform-origin: left; transform: scaleX(var(--story, 0)); }
+.loader.story-on .loader__bar { opacity: 1; }
+.has-3d.ready .loader.story-on .loader__scroll { opacity: 0; transition: opacity 0.4s ease; }
 
 .loader__logo { position: relative; width: min(78vw, 820px); }
 .loader__logo .wordmark { width: 100%; }

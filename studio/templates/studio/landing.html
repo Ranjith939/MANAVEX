@@ -66,6 +66,7 @@
     <span class="loader__scan"></span>
   </div>
   <p class="loader__scroll">Scroll down<span class="loader__chev" aria-hidden="true"></span></p>
+  <span class="loader__bar" aria-hidden="true"><i></i></span>
 </div>
 
 <header class="nav">
@@ -95,6 +96,8 @@
 </nav>
 
 <main id="main">
+  <!-- The loader's wordless story scrolls over this stretch (landing.js initStory). -->
+  <div class="story" aria-hidden="true"></div>
   <!-- Camera markers (.cam): when a marker crosses the middle of the viewport
        the camera reaches that pose; between markers it interpolates. -->
   <section id="enter" class="hero" aria-labelledby="hero-title">

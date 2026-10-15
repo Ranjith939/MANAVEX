@@ -17,7 +17,9 @@ OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "e2e/shots")
 OUT.mkdir(parents=True, exist_ok=True)
 
 STOPS = [
-    ("hero", 0), ("wall", 0), ("near:0", 0), ("screen:0", 0), ("screen:0", 900),
+    # The hero marker sits where the loader's story ends; +450 (half the 900px
+    # viewport) lands on the page top after the story, as a visitor sees it.
+    ("hero", 450), ("wall", 0), ("near:0", 0), ("screen:0", 0), ("screen:0", 900),
     ("back:0", 0), ("near:1", 0), ("screen:3", 300), ("teamIntro", 0),
     ("screen:4", 300), ("screen:5", 300),
     ("desk:0", 0), ("desk:1", 0), ("desk:2", 0), ("desk:3", 0), ("desk:4", 0), ("board", 0),
@@ -60,10 +62,16 @@ with sync_playwright() as pw:
     page.wait_for_timeout(2500)  # first frames compile shaders
     page.screenshot(path=str(OUT / "d_loader_done.png"))  # loader holding "Scroll down"
     if page.locator(".loader").is_visible():
-        page.locator(".loader").click()  # a visitor's first click dismisses it
-        page.wait_for_timeout(1000)
+        # Scroll through the wordless story over the loader, then past it into the studio.
+        track = page.evaluate("document.querySelector('.story').offsetHeight")
+        for i, s in enumerate((0.03, 0.2, 0.45, 0.7, 0.82, 0.9)):
+            page.evaluate(f"scrollTo(0, {int(track * s)})")
+            page.wait_for_timeout(700)
+            page.screenshot(path=str(OUT / f"d_story_{i}.png"))
+        page.evaluate(f"scrollTo(0, {track})")
+        page.wait_for_timeout(800)
         if page.locator(".loader").is_visible():
-            failures.append("loader did not dismiss after a click")
+            failures.append("loader still showing after the story")
     print("mode:", page.evaluate("document.documentElement.className"))
     for i, (pose, offset) in enumerate(STOPS):
         scroll_to_marker(page, pose, offset)
