@@ -278,14 +278,14 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   if (data.laptop) photo('laptop_screen', data.laptop);
   // Each wall monitor's name plate: its number and project name, drawn once
   // the mono font is in (the loading screen waits for it).
-  photos.push(document.fonts.load('600 60px "Geist Mono"').catch(() => {}).then(() => data.projects.forEach((p, k) => {
+  photos.push(document.fonts.load('600 60px "JetBrains Mono"').catch(() => {}).then(() => data.projects.forEach((p, k) => {
     const mesh = node(`proj_plate_${k}`);
     if (!mesh) return;
     const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 134 }); // 0.46 × 0.06 m
     const g = c.getContext('2d');
     g.fillStyle = '#0c0e11';
     g.fillRect(0, 0, c.width, c.height);
-    g.font = '600 60px "Geist Mono", ui-monospace, monospace';
+    g.font = '600 60px "JetBrains Mono", ui-monospace, monospace';
     g.letterSpacing = '6px';
     g.textBaseline = 'middle';
     g.fillStyle = p.accent || '#6fd3ff';

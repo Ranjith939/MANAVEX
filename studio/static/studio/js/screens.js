@@ -5,8 +5,8 @@
 //
 // makeScreen(visual, accent, width, height) -> { canvas, draw(seconds) }
 
-const FONT = 'Geist, ui-sans-serif, system-ui, sans-serif';
-const MONO = '"Geist Mono", ui-monospace, Menlo, Consolas, monospace';
+const FONT = 'Sora, ui-sans-serif, system-ui, sans-serif';
+const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
 const BG = '#06080b';
 
 const TAU = Math.PI * 2;

@@ -22,8 +22,8 @@
   --radius: 14px;
   --gutter: clamp(16px, 5vw, 88px);
   --col: min(600px, calc(100vw - 2 * var(--gutter)));
-  --font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font: "Sora", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --dim: 0;
   --light: 0;
 }
@@ -42,7 +42,10 @@ img { max-width: 100%; }
 a { color: inherit; }
 h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; margin: 0 0 0.5em; text-wrap: balance; }
 h1 { font-size: clamp(2.8rem, 8vw, 6.4rem); letter-spacing: -0.045em; }
-.hero__brand { font-size: clamp(4rem, 16vw, 12rem); letter-spacing: -0.04em; line-height: 0.9; }
+/* The wordmark (studio/_wordmark.html) stands in for the brand name everywhere. */
+.wordmark { display: block; height: auto; overflow: visible; }
+.hero__brand { line-height: 0; color: var(--ink); filter: drop-shadow(0 2px 18px rgba(0, 0, 0, 0.6)); }
+.hero__brand .wordmark { width: min(100%, 880px); }
 h2 { font-size: clamp(2rem, 4.6vw, 3.6rem); letter-spacing: -0.035em; }
 h3 { font-size: clamp(1.3rem, 2.4vw, 1.75rem); }
 p { margin: 0 0 1em; color: var(--ink-2); text-wrap: pretty; }
@@ -67,7 +70,7 @@ em { font-style: normal; color: var(--accent); }
 
 /* ------------------------------------------------------------------ buttons */
 .btn {
-  display: inline-flex; align-items: center; gap: 0.5em;
+  display: inline-flex; align-items: center; gap: 0.5em; white-space: nowrap;
   min-height: 46px; padding: 0 1.25em;
   border-radius: 999px; border: 1px solid var(--line-2);
   background: transparent; color: var(--ink);
@@ -89,9 +92,10 @@ em { font-style: normal; color: var(--accent); }
   background: linear-gradient(rgba(11, 12, 14, 0.85), rgba(11, 12, 14, 0));
 }
 :root:not(.has-3d) .nav { background: rgba(11, 12, 14, 0.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-.nav__brand { display: flex; align-items: center; font: 600 1rem var(--font); letter-spacing: 0.2em; text-decoration: none; }
-/* The mark's M, set in the wordmark's own type so it shares its weight and baseline. */
-.nav__m { color: var(--cool); }
+.nav__brand { display: flex; align-items: center; color: var(--ink); text-decoration: none; }
+.nav__brand .wordmark { width: 118px; stroke-width: 18; }
+/* The wordmark's M carries the studio's cool accent in the nav. */
+.nav__brand .wordmark__m { stroke: var(--cool); }
 .nav nav { margin-left: auto; }
 .nav__links { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; }
 .nav__links a { font-size: 0.9rem; color: var(--ink-2); text-decoration: none; }
@@ -459,7 +463,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--cool); outl
 @media (max-width: 480px) { .foot__grid { grid-template-columns: 1fr; } }
 .foot__brand { display: grid; gap: 12px; max-width: 36ch; }
 .foot__brand .badge { margin: 0; }
-.foot .foot__name { display: flex; align-items: center; gap: 10px; font: 700 1.05rem var(--mono); letter-spacing: 0.22em; color: var(--ink); }
+.foot .foot__name { color: var(--ink); }
+.foot .foot__name .wordmark { width: 150px; stroke-width: 16; }
 .foot__col .kicker { margin-bottom: 0.9em; }
 .foot__bar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--line); }
 .foot__bar a { color: var(--ink-2); }
@@ -552,6 +557,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--cool); outl
 /* Narrow screens: full width above the AI device, buttons under the text. */
 @media (max-width: 900px) {
   .consent-banner { left: 12px; right: 12px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); flex-direction: column; align-items: stretch; padding: 12px 14px; }
+  .consent-banner__actions { flex-wrap: wrap; }
 }
 
 .legal {

@@ -19,7 +19,7 @@
 <link rel="icon" href="{% static 'studio/img/mark.svg' %}" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@300..700&family=JetBrains+Mono:wght@400..700&display=swap">
 <link rel="stylesheet" href="{% static 'studio/css/studio.css' %}">
 <script>
   // Decide before first paint whether this visit gets the 3D studio. Without
@@ -65,7 +65,7 @@
 
 <header class="nav">
   <a class="nav__brand" href="#enter" aria-label="{{ company.name }} home">
-    <span class="nav__m">{{ company.name|slice:":1" }}</span>{{ company.name|slice:"1:" }}
+    {% include "studio/_wordmark.html" %}
   </a>
   <nav aria-label="Primary">
     <ul class="nav__links">
@@ -95,7 +95,7 @@
   <section id="enter" class="hero" aria-labelledby="hero-title">
     <span class="cam" data-cam="hero" aria-hidden="true"></span>
     <div class="hero__lead">
-      <h1 id="hero-title" class="hero__brand">{{ company.name }}</h1>
+      <h1 id="hero-title" class="hero__brand"><span class="sr-only">{{ company.name }}</span>{% include "studio/_wordmark.html" %}</h1>
       <p class="hero__line">{{ company.positioning }}</p>
     </div>
     <span class="cam" data-cam="wall" aria-hidden="true"></span>
@@ -215,7 +215,7 @@
     <article id="team-{{ m.slug }}" class="member" style="--accent: {{ m.accent }}" aria-labelledby="team-{{ m.slug }}-name">
       <span class="cam" data-cam="desk:{{ forloop.counter0 }}" aria-hidden="true"></span>
       <div class="member__card">
-        <button class="member__close" type="button" aria-label="Close {{ m.name }}'s card">&times;</button>
+        <button class="member__close" type="button" aria-label="Close {{ m.name }}'s card"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M1.5 1.5l9 9m0-9-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
         <p class="kicker">Workstation {{ forloop.counter|stringformat:"02d" }}</p>
         <h3 id="team-{{ m.slug }}-name">{{ m.name }}</h3>
         <p class="member__role">{{ m.role }}</p>
@@ -360,7 +360,7 @@
 <footer class="foot">
   <div class="foot__grid">
     <div class="foot__brand">
-      <p class="foot__name"><img src="{% static 'studio/img/mark.svg' %}" alt="" width="28" height="28">{{ company.name }}</p>
+      <p class="foot__name"><span class="sr-only">{{ company.name }}</span>{% include "studio/_wordmark.html" %}</p>
       <p>{{ company.positioning }}</p>
       <p class="badge"><span class="led" aria-hidden="true"></span>{{ contact.location }}</p>
     </div>
@@ -408,7 +408,7 @@
 <dialog id="ai-dialog" class="chat" aria-labelledby="chat-title" data-ask-url="{% url 'studio:ask' %}">
   <header class="chat__head">
     <p id="chat-title"><span class="led"></span>MX-GUIDE <span class="chat__sub">answers from MANAVEX records only</span></p>
-    <button type="button" class="chat__close" data-close-ai aria-label="Close the AI guide">✕</button>
+    <button type="button" class="chat__close" data-close-ai aria-label="Close the AI guide"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M1.5 1.5l9 9m0-9-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
   </header>
   <div class="chat__log" role="log" aria-live="polite" aria-relevant="additions">
     <p class="msg msg--ai">Hi — I'm the studio guide. Ask me about our projects, the team, our services, or how to start a project.</p>
