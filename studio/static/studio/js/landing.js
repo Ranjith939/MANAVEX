@@ -114,7 +114,6 @@ function initStory(loader) {
       st.groups.forEach((g) => { g.style.setProperty('--draw', draw.toFixed(3)); g.style.setProperty('--fill', f.toFixed(3)); });
     });
     bg.style.opacity = (1 - cl(s / A)) * 0.75;
-    art.style.visibility = s > 0.002 ? 'visible' : 'hidden';
     // Where along the tour: stop k, f through it (hold, then travel to the next).
     const u = (s - A) / seg, k = Math.max(0, Math.min(N - 1, Math.floor(u))), f = u - k;
     const go = k < N - 1 ? sm(cl((f - 0.5) / 0.5)) : 0;

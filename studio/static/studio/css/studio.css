@@ -161,6 +161,7 @@ em { font-style: normal; color: var(--accent); }
    its fills and line colour arrive with --fill. Strokes scale with the zoom, so
    close-ups read as bold pen lines. */
 .story__art { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; fill: none; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
+.loader.story-on .story__art { visibility: inherit; } /* hides with the loader when the story ends */
 .story__art .sk { stroke: color-mix(in oklab, var(--c) calc(var(--fill, 0) * 90%), rgba(170, 205, 228, 0.55)); }
 .story__art .sk > :not(.sk--dash) { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--draw, 0)); }
 .story__art .sk--dash { stroke-dasharray: 4 7; opacity: var(--draw, 0); }
