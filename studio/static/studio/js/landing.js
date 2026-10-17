@@ -3,6 +3,7 @@
 import { attachScreen } from 'studio/screens';
 import { initChat } from 'studio/chat';
 import { initLegal } from 'studio/legal';
+import Lenis from 'lenis';
 
 const root = document.documentElement;
 const data = JSON.parse(document.getElementById('scene-data').textContent);
@@ -10,15 +11,22 @@ const data = JSON.parse(document.getElementById('scene-data').textContent);
 initLegal();
 initChat();
 
+// Smooth wheel scrolling. Lenis moves the real window scroll, so the scroll
+// listeners, scrollY reads and native smooth scrolls below all keep working;
+// it leaves touch native and turns itself off under prefers-reduced-motion.
+const lenis = new Lenis({ autoRaf: true, allowNestedScroll: true });
+
 // ------------------------------------------------------------ 3D or not
 // The decision itself is made inline in <head> (no layout jump); here we only
 // start the scene, and fall back to the plain page if WebGL fails.
 if (root.classList.contains('has-3d')) {
   const bar = document.querySelector('.loader');
   // Sketches and the logo outline draw by dash offset: normalise each length to 1.
-  bar?.querySelectorAll('.loader__art .sk > :not(.sk--dash), .story__art .sk > :not(.sk--dash), .loader__trace path').forEach((el) => el.setAttribute('pathLength', '1'));
+  bar?.querySelectorAll('.loader__art .sk :not(g, .sk--dash), .story__art .sk > :not(.sk--dash), .loader__trace path').forEach((el) => el.setAttribute('pathLength', '1'));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) bar?.querySelector('.loader__art')?.pauseAnimations();
+  lenis.stop(); // the page stays locked under the loader until the studio is ready
   import('studio/scene')
-    .then(({ startStudio }) => startStudio({
+    .then(({ startStudio }) => Promise.all([startStudio({
       canvas: document.getElementById('studio-canvas'),
       modelUrl: document.body.dataset.model,
       lightmapUrl: document.body.dataset.lightmap,
@@ -28,16 +36,19 @@ if (root.classList.contains('has-3d')) {
         bar?.style.setProperty('--progress', p.toFixed(2));
         bar?.setAttribute('aria-valuenow', Math.round(p * 100));
       },
-    }))
-    .then(() => {
+    }), import('studio/explore')]))
+    .then(([studio, { initExplore }]) => {
       root.classList.add('ready');
+      lenis.start();
       bar?.setAttribute('aria-valuenow', '100');
       bar?.style.setProperty('--progress', '1'); // the logo completes only now, with the studio ready
       if (bar) initStory(bar);
+      initExplore(studio, { lenis, data }); // Explore (explore.js)
     })
     .catch((err) => {
       console.warn('Studio 3D unavailable, showing the plain page.', err);
       root.classList.remove('has-3d');
+      lenis.start();
       startFallbackScreens();
     });
 } else {

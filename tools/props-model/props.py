@@ -3,7 +3,7 @@
 # Role props for three workstations, modelled in Blender and written to
 # <build>/props.glb, which tools/studio-model/blender/studio.py imports onto the
 # desks (it is not shipped on its own; studio.glb is the only model the site loads).
-#   prop_nas, prop_router  Sumant  — reliability & security: a 2-bay NAS and a Wi-Fi router
+#   prop_nas, prop_wifi_kit Sumant — reliability & security: a 2-bay NAS and a Wi-Fi security-testing kit
 #   prop_gpu               Charith — AI/ML: a graphics card on a display stand
 #   prop_robot             Vignesh — agentic AI & chatbots: a little desk robot
 # Blender Z-up, metres; each prop's front faces -Y (the chair side of a desk), its
@@ -47,6 +47,10 @@ M = dict(
     led_a=mat('prop_led_amber', (0, 0, 0), emit=(1.0, 0.6, 0.2), strength=4),
     rgb=mat('prop_gpu_rgb', (0, 0, 0), emit=(0.62, 0.45, 1.0), strength=3),
     eye=mat('prop_robot_eye', (0, 0, 0), emit=(0.45, 0.94, 1.0), strength=5),
+    kit=mat('prop_kit_body', (0.012, 0.012, 0.014), 0.5),
+    yellow=mat('prop_kit_yellow', (0.9, 0.62, 0.006), 0.4),
+    rubber=mat('prop_rubber', (0.018, 0.018, 0.02), 0.65),
+    brass=mat('prop_brass', (0.8, 0.55, 0.22), 0.3, 1.0),
 )
 
 
@@ -92,7 +96,7 @@ def root(name):
     return e
 
 
-# --------------------------------------------------- Sumant: NAS and router
+# --------------------------------------------- Sumant: NAS and Wi-Fi testing kit
 nas = root('prop_nas')
 W, Dp, H = 0.105, 0.17, 0.17
 box('nas_body', (W, Dp, H), (0, 0, H / 2 + 0.006), M['nas'], nas, bevel=0.008)
@@ -107,19 +111,86 @@ for i, x in enumerate((-0.04, 0.04)):  # rubber feet
     for j, y in enumerate((-0.06, 0.06)):
         cyl(f'nas_foot_{i}{j}', 0.008, 0.006, (x, y, 0.003), M['fan'], nas, verts=16)
 
-router = root('prop_router')
-box('router_body', (0.21, 0.135, 0.032), (0, 0, 0.022), M['white'], router, bevel=0.01)
-box('router_top', (0.17, 0.095, 0.002), (0, 0.004, 0.0385), M['grey'], router, bevel=0.0008)
-for k in range(6):  # front status LEDs
-    m = M['led_g'] if k < 4 else M['led_b']
-    box(f'router_led_{k}', (0.008, 0.002, 0.0025), (-0.05 + k * 0.02, -0.0685, 0.024), m, router)
-for k, x in enumerate((-0.09, -0.03, 0.03, 0.09)):  # antennas, hinged at the back, splayed
-    tilt = D((-1) ** k * (6 + 3 * (k % 3)))
-    hinge = (x, 0.07, 0.03)
-    cyl(f'router_hinge_{k}', 0.007, 0.012, hinge, M['grey'], router, rot=(0, D(90), 0), verts=16)
-    h = 0.15
-    cyl(f'router_antenna_{k}', 0.0065, h, (x + math.sin(tilt) * h / 2, 0.073, 0.03 + math.cos(tilt) * h / 2),
-        M['white'], router, rot=(0, tilt, 0), verts=20, bevel=0.002)
+# Wi-Fi security-testing kit (Sumant): a matte black multi-radio unit with four
+# rubber antennas on gold SMA connectors, yellow radio-wave and checker graphics
+# on its lid, and a two-antenna radio dongle cabled in front of it. An original
+# design with a generic signal emblem (no maker's logo).
+def flat(name, verts, faces, m, parent, thick=0.0008):
+    """A thin raised graphic: a flat outline (x, y on the lid), solidified upward."""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([(x, y, 0) for x, y in verts], [], faces)
+    o = bpy.data.objects.new(name, me)
+    scene.collection.objects.link(o)
+    sol = o.modifiers.new('solidify', 'SOLIDIFY')
+    sol.thickness, sol.offset = thick, 1
+    return finish(o, name, m, parent)
+
+def arc(name, cx, cy, r0, r1, a0, a1, z, m, parent, seg=40):
+    pts = [(a0 + (a1 - a0) * i / seg) for i in range(seg + 1)]
+    verts = [(cx + r * math.cos(a), cy + r * math.sin(a)) for a in pts for r in (r0, r1)]
+    o = flat(name, verts, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(seg)], m, parent)
+    o.location.z = z
+    return o
+
+def antenna(name, base, tilt_y, tilt_x, h, parent):
+    """Gold SMA collar, black hinge knuckle, then the tapered rubber whip."""
+    x, y, z = base
+    cyl(f'{name}_sma', 0.0065, 0.008, (x, y, z + 0.004), M['brass'], parent, verts=20)
+    sphere(f'{name}_knuckle', 0.0085, (x, y, z + 0.016), M['rubber'], parent)
+    whip = root(f'{name}_whip')
+    whip.parent = parent
+    whip.location = (x, y, z + 0.016)
+    whip.rotation_euler = (tilt_x, tilt_y, 0)
+    cyl(f'{name}_sleeve', 0.0078, 0.05, (0, 0, 0.03), M['rubber'], whip, verts=24, bevel=0.002)
+    bpy.ops.mesh.primitive_cone_add(radius1=0.0068, radius2=0.0052, depth=h - 0.05, vertices=24, location=(0, 0, 0.05 + (h - 0.05) / 2))
+    finish(bpy.context.object, f'{name}_rod', M['rubber'], whip, smooth=True)
+    sphere(f'{name}_tip', 0.0052, (0, 0, h), M['rubber'], whip)
+
+kit = root('prop_wifi_kit')
+BW, BD, BH = 0.15, 0.115, 0.026  # main unit; front (-Y) toward the chair
+box('kit_body', (BW, BD, BH), (0, 0.02, BH / 2 + 0.003), M['kit'], kit, bevel=0.004)
+top = BH + 0.003
+for i, x in enumerate((-0.055, 0.055)):  # rubber feet
+    for j, y in enumerate((-0.025, 0.065)):
+        cyl(f'kit_foot_{i}{j}', 0.006, 0.003, (x, y, 0.0015), M['rubber'], kit, verts=12)
+# Lid graphics: concentric radio waves fanning back from an emblem near the front.
+ex, ey = 0.0, -0.005
+for k, (r0, r1) in enumerate(((0.026, 0.031), (0.037, 0.042), (0.048, 0.053), (0.059, 0.064))):
+    arc(f'kit_wave_{k}', ex, ey, r0, r1, D(20), D(160), top, M['yellow'], kit)
+arc('kit_emblem_ring', ex, ey, 0.014, 0.019, 0, D(360), top, M['yellow'], kit, seg=48)
+arc('kit_emblem_dot', ex, ey, 0.0, 0.0045, 0, D(360), top, M['yellow'], kit, seg=24)
+for k in range(2):  # a signal glyph inside the ring
+    arc(f'kit_emblem_sig_{k}', ex, ey + 0.002, 0.007 + k * 0.0045, 0.009 + k * 0.0045, D(40), D(140), top, M['yellow'], kit, seg=16)
+# A stepped checker band across the front of the lid, and a corner stripe.
+for k in range(14):
+    x0, y0 = -0.07 + k * 0.01, -0.03 if k % 2 else -0.025
+    flat(f'kit_check_{k}', [(x0, y0), (x0 + 0.008, y0), (x0 + 0.008, y0 - 0.005), (x0, y0 - 0.005)], [(0, 1, 2, 3)], M['yellow'], kit).location.z = top
+flat('kit_stripe', [(-0.074, 0.074), (-0.052, 0.074), (-0.074, 0.052)], [(0, 1, 2)], M['yellow'], kit).location.z = top
+# Front: status LEDs, a power button and a USB port; a vent row on the sides.
+for k, m in enumerate((M['led_g'], M['led_g'], M['led_a'])):
+    box(f'kit_led_{k}', (0.004, 0.002, 0.0025), (0.04 + k * 0.009, -BD / 2 + 0.019, 0.016), m, kit)
+cyl('kit_button', 0.0035, 0.003, (-0.05, -BD / 2 + 0.019, 0.016), M['grey'], kit, rot=(D(90), 0, 0), verts=16)
+box('kit_usb', (0.012, 0.003, 0.005), (-0.025, -BD / 2 + 0.019, 0.015), M['fan'], kit)
+for s in (-1, 1):
+    for k in range(8):
+        box(f'kit_vent_{s}_{k}', (0.002, 0.004, 0.012), (s * (BW / 2 + 0.0005), -0.01 + k * 0.009, 0.016), M['fan'], kit)
+# Four antennas off the corners, splayed slightly outward.
+for k, (x, y) in enumerate(((-1, 0.06), (1, 0.06), (-1, -0.02), (1, -0.02))):
+    bx = x * (BW / 2 + 0.006)
+    box(f'kit_mount_{k}', (0.012, 0.016, 0.014), (bx, y, 0.012), M['kit'], kit, bevel=0.002)
+    antenna(f'kit_ant_{k}', (bx + x * 0.004, y, 0.012), x * D(7), D(-4 if y > 0 else 3), 0.19, kit)
+
+# The radio dongle, cabled in front of the unit, its two antennas off the sides.
+dg = root('kit_dongle')
+dg.parent = kit
+dg.location = (0, -0.085, 0)
+box('dongle_body', (0.058, 0.042, 0.018), (0, 0, 0.012), M['kit'], dg, bevel=0.003)
+arc('dongle_ring', 0, 0.002, 0.009, 0.0125, 0, D(360), 0.021, M['yellow'], dg, seg=40)
+arc('dongle_dot', 0, 0.002, 0.0, 0.004, 0, D(360), 0.021, M['yellow'], dg, seg=20)
+box('dongle_cable', (0.008, 0.03, 0.006), (0, 0.035, 0.007), M['rubber'], dg, bevel=0.002)
+for s in (-1, 1):
+    cyl(f'dongle_sma_{s}', 0.006, 0.014, (s * 0.036, 0, 0.012), M['brass'], dg, rot=(0, D(90), 0), verts=20)
+    antenna(f'dongle_ant_{s}', (s * 0.048, 0, -0.004), s * D(12), D(-2), 0.17, dg)
 
 
 # ------------------------------------------------------- Charith: graphics card
@@ -174,7 +245,7 @@ bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'props.glb'), export_format
                           export_apply=True, export_lights=False, export_cameras=False, export_yup=True)
 
 # Preview render (not shipped): the four props side by side.
-for name, x in (('prop_nas', -0.5), ('prop_router', -0.24), ('prop_gpu', 0.12), ('prop_robot', 0.42)):
+for name, x in (('prop_nas', -0.5), ('prop_wifi_kit', -0.22), ('prop_gpu', 0.12), ('prop_robot', 0.42)):
     bpy.data.objects[name].location.x = x
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
 scene.collection.objects.link(cam)

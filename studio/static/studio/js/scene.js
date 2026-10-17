@@ -10,37 +10,37 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { makeScreen } from 'studio/screens';
+import { buildSecurityCore, buildNeuralSculpture, buildAgentRobot, buildIdentityWall } from 'studio/artefacts';
 
 const FOV = 42;
-// Overall room brightness. Screens and LEDs ignore it (toneMapped: false), so a
-// low value keeps the studio dark while the monitors glow.
-const EXPOSURE = 0.8;
+// Overall room brightness. Screens and LEDs ignore it (toneMapped: false), so
+// the room can be well lit without washing out the monitors.
+const EXPOSURE = 1.75;
 
 // Screen sizes in metres, matching D:\GLB\js\studio\studioModel.js.
 const SCREEN_SIZE = {
-  proj: [1.78, 1.0],
+  proj: [1.3, 0.731], // tools/studio-model/wall_layout.json monitor.screen
   desk: [0.66, 0.38],
   desk_1: [1.0, 0.38],
+  desk_screen2_2: [0.66, 0.38], // Sumant's second curved monitor
+  laptop_2: [0.344, 0.194], // Sumant's 15.6" laptop (Charith's: the same, grey)
   desk_screen2_3: [0.24, 0.43],
-  desk_screen2_4: [0.18, 0.26],
   ai_screen: [0.57, 0.37],
   board: [1.0, 0.7],
   window_view: [11.2, 7],
   sketch: [0.29, 0.2],
   neon_sign: [1.7, 0.57],
-  frame: [0.16, 0.21],
 };
 
-// Material name → [detail texture, metres per tile, colour variation, roughness variation].
+// Material name → [detail texture, metres per tile, colour variation, roughness variation, panel seams].
 const DETAIL = {
   floor: ['concrete', 1.6, 0.35, 0.3],
-  wall: ['plaster', 2.0, 0.18, 0.08],
+  wall: ['plaster', 2.0, 0.18, 0.08, true],
   wall_feature: ['plaster', 2.0, 0.18, 0.08],
   ceiling: ['plaster', 2.5, 0.15, 0],
   desk_top: ['wood', 1.4, 0.25, 0.15],
   wood: ['wood', 1.0, 0.25, 0.15],
   slat: ['wood', 0.9, 0.25, 0.1],
-  frame_wood: ['wood', 0.5, 0.3, 0.1],
   rug: ['fabric', 0.3, 0.35, 0],
   chair: ['fabric', 0.2, 0.25, 0],
   chair_mesh: ['fabric', 0.08, 0.4, 0],
@@ -101,9 +101,12 @@ function detailTexture(kind, renderer, size = 256) {
 
 // World-space triplanar sampling of a detail texture (lightmapped meshes have
 // no spare UVs), modulating base colour and roughness around their values.
-function addDetail(mat, tex, scale, colour, rough) {
+// `seams` cuts fine panel grooves into vertical surfaces: a joint every 1.2 m
+// along the wall and reveals at 1.05 m and 3.15 m, antialiased and fading out
+// before they get thinner than a pixel.
+function addDetail(mat, tex, scale, colour, rough, seams = false) {
   const f = (n) => n.toFixed(4);
-  mat.customProgramCacheKey = () => `detail:${tex.id}:${f(scale)}:${f(colour)}:${f(rough)}`;
+  mat.customProgramCacheKey = () => `detail:${tex.id}:${f(scale)}:${f(colour)}:${f(rough)}:${seams}`;
   mat.onBeforeCompile = (s) => {
     s.uniforms.detailMap = { value: tex };
     s.vertexShader = s.vertexShader
@@ -111,6 +114,14 @@ function addDetail(mat, tex, scale, colour, rough) {
       .replace('#include <project_vertex>', `#include <project_vertex>
         vDetailPos = (modelMatrix * vec4(transformed, 1.0)).xyz * ${f(scale)};
         vDetailN = mat3(modelMatrix) * objectNormal;`);
+    const seamCode = seams ? `
+        vec3 seamN = abs(normalize(vDetailN));
+        vec3 seamP = vDetailPos / ${f(scale)};
+        float seamU = seamN.x > seamN.z ? seamP.z : seamP.x;
+        float seamW = max(fwidth(seamU), fwidth(seamP.y));
+        float seamD = min(abs(fract(seamU / 1.2 + 0.5) - 0.5) * 1.2, min(abs(seamP.y - 1.05), abs(seamP.y - 3.15)));
+        float seam = (1.0 - smoothstep(0.003, 0.003 + seamW * 1.5, seamD)) * clamp(0.02 / max(seamW, 1e-4) - 1.0, 0.0, 1.0);
+        diffuseColor.rgb *= 1.0 - 0.42 * seam * step(seamN.y, 0.5);` : '';
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform sampler2D detailMap;
@@ -125,7 +136,7 @@ function addDetail(mat, tex, scale, colour, rough) {
         }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float detailV = detailSample() * 2.0 - 1.0;
-        diffuseColor.rgb *= 1.0 + ${f(colour)} * detailV;`)
+        diffuseColor.rgb *= 1.0 + ${f(colour)} * detailV;${seamCode}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = clamp(roughnessFactor + ${f(rough)} * detailV, 0.04, 1.0);`);
   };
@@ -140,7 +151,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x07080a);
-  scene.fog = new THREE.Fog(0x07080a, 11, 28);
+  scene.fog = new THREE.Fog(0x07080a, 16, 34);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.22;
@@ -176,10 +187,12 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   lightMap.anisotropy = 4;
   const lightMapIntensity = node('studio')?.userData.lightmapIntensity ?? Math.PI;
   root.traverse((o) => {
-    // A dark studio: the ceiling panels glow softly instead of blazing white.
-    if (o.material?.name === 'ceil_panel') o.material.emissiveIntensity = 0.12;
+    // The ceiling panels glow as lit fixtures, short of blazing white.
+    if (o.material?.name === 'ceil_panel') o.material.emissiveIntensity = 0.45;
     // Blender props' LEDs and eyes keep their colour instead of clipping to white.
     if (/^prop_(led|robot_eye|gpu_rgb)/.test(o.material?.name || '')) o.material.emissiveIntensity = 1.1;
+    // The project wall's cove lines: pure warm light, not bleached by the exposure.
+    if (o.material?.name === 'cove_warm') o.material.toneMapped = false;
     // desk_0's screens (desk.glb, own textures) glow like every other screen: unlit, so
     // the desk lamp's highlight and reflections don't wash their picture out.
     if (o.isMesh && o.material.map && /^screen_/.test(o.material.name)) {
@@ -200,8 +213,8 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     if (!spec || patched.has(o.material)) return;
     patched.add(o.material);
     if (o.material.name === 'floor') o.material.roughness = 0.26; // sealed concrete: blurry screen reflections
-    const [kind, tile, colour, rough] = spec;
-    addDetail(o.material, (detailMaps[kind] ||= detailTexture(kind, renderer)), 1 / tile, colour, rough);
+    const [kind, tile, colour, rough, seams] = spec;
+    addDetail(o.material, (detailMaps[kind] ||= detailTexture(kind, renderer)), 1 / tile, colour, rough, seams);
   });
   // Few dynamic lights on purpose: every lit pixel loops over all of them.
   [-3.3, 3.3].forEach((x) => {
@@ -213,6 +226,34 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   const fill = new THREE.PointLight(0xffc690, 6, 14, 1.6);
   fill.position.set(0, 3.6, 4.5);
   scene.add(fill);
+  // Soft overhead fill so shelves, chairs and corners read out of the shadows
+  // (a flat ambient term: costs nothing per pixel next to the spots).
+  scene.add(new THREE.HemisphereLight(0xe6ecf5, 0x3a332c, 3.0));
+  // RGB floor strips (back and left walls): a rainbow flowing out of the
+  // back-left corner. They get their own material, since led_warm is shared
+  // with desk props; their baked spill on the floor stays warm.
+  const rgbTime = { value: 0 };
+  root.traverse((o) => {
+    if (!o.isMesh || o.material.name !== 'led_warm') return;
+    const b = new THREE.Box3().setFromObject(o);
+    if (b.max.y > 0.1 || b.max.x - b.min.x < 5) return;
+    o.material = o.material.clone();
+    o.material.toneMapped = false; // like the screens: pure colour, not bleached by the exposure
+    o.material.customProgramCacheKey = () => 'rgb-strip';
+    o.material.onBeforeCompile = (s) => {
+      s.uniforms.rgbTime = rgbTime;
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vRgbPos;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvRgbPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float rgbTime;\nvarying vec3 vRgbPos;')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          // x + z is the distance along either wall from the corner; hue cycles every ~14 m.
+          float hue = fract((vRgbPos.x + vRgbPos.z) * 0.07 - rgbTime * 0.12);
+          vec3 rgb = clamp(abs(mod(hue * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+          totalEmissiveRadiance = rgb;`);
+    };
+  });
 
   // --------------------------------------------------------------- screens
   const screens = [];
@@ -233,8 +274,8 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     return item;
   }
 
-  // A project with a real site shows a capture of it instead of a drawn screen;
-  // a team member with a photo gets it in their desk frame. The loading screen
+  // A project with a real site shows a capture of it instead of a drawn screen
+  // (a team member's photo goes on their desk tablet, below). The loading screen
   // waits for these too (a broken image just leaves its screen blank).
   const photos = [];
   function photo(meshName, url) {
@@ -275,34 +316,14 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   data.team.forEach((m, k) => {
     if (m.screen) photo(`desk_screen_${k}`, m.screen); // a real capture of that monitor
     else screen(`desk_screen_${k}`, m.visual, m.accent, SCREEN_SIZE[`desk_${k}`] || SCREEN_SIZE.desk, m, k === 1 ? 1024 : 768);
-    if (m.photo) photo(`desk_frame_${k}`, m.photo);
-    else screen(`desk_frame_${k}`, 'photo', m.accent, SCREEN_SIZE.frame, m, 160);
   });
+  screen('desk_screen2_2', 'sumant2', data.team[2]?.accent, SCREEN_SIZE.desk_screen2_2, {}, 768);
   screen('desk_screen2_3', 'charith2', data.team[3]?.accent, SCREEN_SIZE.desk_screen2_3, {}, 256);
-  screen('desk_screen2_4', 'vignesh2', data.team[4]?.accent, SCREEN_SIZE.desk_screen2_4, {}, 256);
   screen('ai_screen', 'ai', '#7cf0ff', SCREEN_SIZE.ai_screen, {}, 640);
   if (data.laptop) photo('laptop_screen', data.laptop);
-  // Each wall monitor's name plate: its number and project name, drawn once
-  // the mono font is in (the loading screen waits for it).
-  photos.push(document.fonts.load('600 60px "JetBrains Mono"').catch(() => {}).then(() => data.projects.forEach((p, k) => {
-    const mesh = node(`proj_plate_${k}`);
-    if (!mesh) return;
-    const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 134 }); // 0.46 × 0.06 m
-    const g = c.getContext('2d');
-    g.fillStyle = '#0c0e11';
-    g.fillRect(0, 0, c.width, c.height);
-    g.font = '600 60px "JetBrains Mono", ui-monospace, monospace';
-    g.letterSpacing = '6px';
-    g.textBaseline = 'middle';
-    g.fillStyle = p.accent || '#6fd3ff';
-    g.fillText(String(k + 1).padStart(2, '0'), 28, c.height / 2);
-    g.fillStyle = '#c9d4dc';
-    g.fillText(p.name.toUpperCase(), 150, c.height / 2, c.width - 178);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    mesh.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
-  })));
+  screen('laptop_screen_2', 'wallpaper', '#9b7bff', SCREEN_SIZE.laptop_2, {}, 768)?.mesh.material.color.setScalar(0.8);
+  screen('laptop_screen_3', 'bloom', '#4c8df6', SCREEN_SIZE.laptop_2, {}, 768)?.mesh.material.color.setScalar(0.8);
+  if (data.wallArt) photo('wall_art', data.wallArt); // the project wall's design, colours final (tools/studio-model/wall_art.py)
   // The meeting-table laptops are cabled to the wall: each shows its monitor's picture.
   data.projects.forEach((_, k) => {
     const lap = node(`table_screen_${k}`), wall = node(`proj_screen_${k}`);
@@ -345,57 +366,201 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     return c && { c, z: c.position.z, off: 0 };
   });
 
-  // Visiting cards: one in a little stand at the front-left of every desk, turned to
-  // the desk camera (poses desk:k). Clicking one grows that member's full card out of it.
+  // Tablets: one on a kickstand on every desk (SPOT), turned to the desk camera
+  // (poses desk:k). Its lock screen shows the member's photo; clicking it grows
+  // that member's full card out of it.
   const members = [...document.querySelectorAll('.member')];
-  const standMat = new THREE.MeshStandardMaterial({ color: 0x1a1c1f, roughness: 0.35, metalness: 0.6 });
-  const CARD_DIM = 0.62, CARD_HOT = 0.85; // paper, not a light source; brighter under the pointer
-  const vcards = data.team.map((m, k) => {
+  const shellMat = new THREE.MeshStandardMaterial({ color: 0xaab39c, roughness: 0.32, metalness: 0.85 }); // sage aluminium
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x050607, roughness: 0.08, metalness: 0.2 });
+  const CARD_DIM = 0.82, CARD_HOT = 1; // the screen brightens under the pointer
+  const TW = 0.17, TH = 0.25, TD = 0.0065, TR = 0.013; // an 11" tablet in portrait
+  const rounded = (w, h, r) => {
+    const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+    s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+    s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+    s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+    return s;
+  };
+  const shellGeo = new THREE.ExtrudeGeometry(rounded(TW, TH, TR), { depth: TD - 0.002, bevelSize: 0.001, bevelThickness: 0.001, bevelSegments: 2, curveSegments: 8 });
+  shellGeo.translate(0, 0, -TD / 2 + 0.001);
+  const glassGeo = new THREE.ShapeGeometry(rounded(TW - 0.003, TH - 0.003, TR - 0.0015), 8);
+  // Desk-local spots, each clear of that desk's props and artefact from its desk camera.
+  const SPOT = [[-0.75, 0.753, 0.06], [-0.75, 0.75, -0.12], [0.66, 0.75, 0.22], [-0.62, 0.75, -0.26], [-0.66, 0.75, 0.26]];
+  const tablets = data.team.map((m, k) => {
     const g = desks[k].group;
     if (!g) return null;
-    // desk_0 is desk.glb (wider, cluttered front-left); the rest are 1.6 m (Ranjith's 1.9 m).
-    const [x, top, z] = k === 0 ? [-0.75, 0.753, 0.06] : [(k === 1 ? -0.95 : -0.8) + 0.13, 0.75, 0.28];
+    const [x, top, z] = SPOT[k];
     const stand = new THREE.Group();
     stand.position.set(x, top, z);
     stand.rotation.y = Math.atan2(0.5 - x, 2.2 - z);
-    stand.scale.setScalar(1.35); // a touch over real size, so the name reads from the desk camera
     g.add(stand);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.012, 0.035), standMat);
-    base.position.y = 0.006;
-    stand.add(base);
-    const sc = makeScreen('vcard', m.accent, 600, 350, m);
-    sc.draw(0);
+    const tilt = 0.28; // leans back on its kickstand
+    const tab = new THREE.Group();
+    tab.rotation.x = -tilt;
+    stand.add(tab);
+    const shell = new THREE.Mesh(shellGeo, shellMat);
+    shell.position.y = TH / 2 + 0.002;
+    tab.add(shell);
+    const glass = new THREE.Mesh(glassGeo, glassMat);
+    glass.position.set(0, shell.position.y, TD / 2 + 0.0002);
+    tab.add(glass);
+    // Kickstand: hinged high on the back, its foot on the desk behind.
+    const hinge = new THREE.Vector3(0, TH * 0.68, -TD / 2).applyEuler(tab.rotation), lean = 0.42;
+    const len = hinge.y / Math.cos(lean);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(TW * 0.8, len, 0.003), shellMat);
+    leg.position.copy(hinge).add(new THREE.Vector3(0, -Math.cos(lean), -Math.sin(lean)).multiplyScalar(len / 2));
+    leg.rotation.x = lean;
+    stand.add(leg);
+
+    const sc = makeScreen('tablet', m.accent, 480, 726, m);
     const tex = new THREE.CanvasTexture(sc.canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
-    const tilt = 0.35, hh = 0.035; // leans back; half its 7 cm height
-    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 2 * hh),
+    const redraw = () => { sc.draw(0); tex.needsUpdate = true; };
+    redraw();
+    if (m.photo) { // the loading screen waits for it, like the other photos
+      const img = new Image();
+      m.img = img;
+      photos.push(new Promise((done) => {
+        img.onload = () => { redraw(); done(); };
+        img.onerror = done;
+      }));
+      img.src = m.photo;
+    }
+    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.154, 0.233),
       new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color().setScalar(CARD_DIM), toneMapped: false }));
-    card.position.set(0, 0.01 + hh * Math.cos(tilt), -hh * Math.sin(tilt));
-    card.rotation.x = -tilt;
-    card.userData.member = k;
-    stand.add(card);
-    // A soft glow in the member's colour behind the card, so it reads as something to click.
-    const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.11), new THREE.MeshBasicMaterial({
+    screenMesh.position.set(0, shell.position.y, TD / 2 + 0.0004);
+    screenMesh.userData.member = k;
+    tab.add(screenMesh);
+    // A soft glow in the member's colour behind the tablet, so it reads as something to click.
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(TW + 0.024, TH + 0.024), new THREE.MeshBasicMaterial({
       color: new THREE.Color(m.accent), transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending,
       depthWrite: false, toneMapped: false,
     }));
-    halo.position.copy(card.position).add(new THREE.Vector3(0, 0, -0.004).applyEuler(card.rotation));
-    halo.rotation.copy(card.rotation);
-    stand.add(halo);
-    card.userData.halo = halo;
-    return card;
+    halo.position.set(0, shell.position.y, -TD / 2 - 0.004);
+    tab.add(halo);
+    screenMesh.userData.halo = halo;
+    screenMesh.userData.targetId = `desk:${k}`; // in Explore, a tablet selects its desk
+    return screenMesh;
   }).filter(Boolean);
+
+  // ------------------------------------------- desk artefacts + identity wall
+  // Original runtime pieces (artefacts.js). Desk-local (x, z) on the 0.75 m top
+  // were found by ray-casting each desk: clear of the existing props and below
+  // the desk camera's sight-lines to that desk's screens.
+  const artefacts = [
+    [2, buildSecurityCore, 0.45, 0.31],
+    [3, buildNeuralSculpture, 0.3, -0.03],
+    [4, buildAgentRobot, -0.34, 0.05],
+  ].map(([k, build, x, z]) => {
+    const g = desks[k]?.group;
+    if (!g) return null;
+    const a = build(data.team[k]?.accent || '#6fd3ff');
+    a.position.set(x, 0.75, z);
+    a.rotation.y = Math.atan2(0.5 - x, 2.2 - z); // front toward the desk camera (poses desk:k)
+    a.scale.setScalar(1.2);
+    g.add(a);
+    return a;
+  }).filter(Boolean);
+  // Identity wall: beside the neon sign on the left wall, facing into the room.
+  let identity = null;
+  const neon = node('neon_sign');
+  const wordmark = document.querySelector('.nav__brand .wordmark');
+  if (neon && wordmark) {
+    try {
+      identity = buildIdentityWall(wordmark.outerHTML);
+      const at = neon.getWorldPosition(new THREE.Vector3());
+      identity.position.set(at.x - 0.032, at.y, at.z + 2.35); // back face on the wall (the neon's screen is 0.032 m off it)
+      identity.rotation.y = Math.PI / 2;
+      scene.add(identity);
+    } catch (err) {
+      console.warn('Studio: identity wall skipped.', err);
+      identity = null;
+    }
+  }
+  scene.updateMatrixWorld(true);
 
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   // Page UI that sits over the canvas; a click there is not a click on the room.
-  const UI = 'a, button, input, textarea, select, summary, label, nav, .rail, .member__card, .panel, .terminal, .chat';
-  function cardAt(e) {
-    if (e.target.closest?.(UI)) return null;
+  const UI = 'a, button, input, textarea, select, summary, label, nav, .rail, .member__card, .panel, .terminal, .chat, .focus, .hotspots, .modebar';
+  function aimRay(e) {
+    if (e.target.closest?.(UI)) return false;
     ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    return ray.intersectObjects(vcards, false)[0]?.object ?? null;
+    return true;
   }
+  function cardAt(e) {
+    return aimRay(e) ? ray.intersectObjects(tablets, false)[0]?.object ?? null : null;
+  }
+
+  // ----------------------------------------------------------- studio targets
+  // Everything Explore can select, by stable id: screen:k,
+  // desk:k, art:k, identity, board, ai, exit. Each object that picks a target
+  // carries userData.targetId (on it or a parent). Desks, the kiosk and the
+  // door pick through invisible boxes; a box loses to any real pickable object
+  // inside it, so an artefact or tablet wins over its own desk. Poses
+  // are resolved by name when focused (see poses below).
+  const targets = new Map();
+  const pickables = [];
+  function proxy(obj) {
+    const box = new THREE.Box3().setFromObject(obj);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(...box.getSize(new THREE.Vector3()).toArray()));
+    box.getCenter(m.position);
+    m.visible = false;
+    m.userData = { proxy: true, box };
+    m.updateMatrixWorld();
+    return m;
+  }
+  function target(id, label, pose, objects) {
+    objects = objects.filter(Boolean);
+    if (!objects.length) return;
+    objects.forEach((o) => {
+      o.userData.targetId ??= id;
+      pickables.push(o);
+    });
+    // The reticle frames the first object only (a monitor, not also its laptop on the table).
+    const box = objects[0].userData.box || new THREE.Box3().setFromObject(objects[0]);
+    targets.set(id, { id, label, pose, box });
+  }
+  const pad2 = (n) => String(n).padStart(2, '0');
+  data.projects.forEach((p, k) => target(`screen:${k}`, `${pad2(k + 1)} · ${p.name}`, `near:${k}`, [node(`proj_screen_${k}`), node(`table_screen_${k}`)]));
+  data.team.forEach((m, k) => {
+    const g = desks[k].group;
+    if (!g) return;
+    const box = proxy(g);
+    box.userData.targetId = `desk:${k}`;
+    target(`desk:${k}`, `${m.name} · workstation`, `desk:${k}`, [box, tablets.find((v) => v.userData.member === k)]);
+  });
+  // Artefacts are mostly air (wires, nodes), so each also picks through a box
+  // around it; not a proxy, so it still wins over its desk's box.
+  artefacts.forEach((a) => {
+    const hit = proxy(a);
+    hit.userData.proxy = false;
+    target(a.userData.targetId, data.team[a.userData.desk]?.artefact?.name || 'Desk artefact', a.userData.targetId, [a, hit]);
+  });
+  target('identity', 'MANAVEX identity wall', 'identity', [identity, neon]);
+  target('board', 'Project board', 'board', [node('board_screen')]);
+  target('ai', 'AI terminal', 'ai', [kiosk && proxy(kiosk)]);
+  target('exit', 'Exit · Contact', 'exit', [node('exit_door') && proxy(node('exit_door'))]);
+  const targetOf = (o) => {
+    for (; o; o = o.parent) if (o.userData.targetId) return o.userData.targetId;
+    return null;
+  };
+  // The target under the pointer, if nothing else in the room is in front of it.
+  function pickAt(e) {
+    if (!aimRay(e)) return null;
+    const hits = ray.intersectObjects(pickables, true);
+    let hit = hits[0];
+    if (hit?.object.userData.proxy) {
+      const { box } = hit.object.userData;
+      hit = hits.find((h) => !h.object.userData.proxy && box.containsPoint(h.point)) || hit;
+    }
+    if (!hit) return null;
+    const front = ray.intersectObject(root, true).find((h) => h.object.visible)?.distance ?? Infinity;
+    return hit.distance <= front + 0.05 ? targetOf(hit.object) : null;
+  }
+
   let openMember = -1, hot = null;
   // Until the first card is opened, a hint pill points at the card on the desk in view.
   let opened = false;
@@ -403,16 +568,18 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   const hint = document.createElement('div');
   hint.className = 'vcard-hint';
   hint.setAttribute('aria-hidden', 'true');
-  hint.innerHTML = '<span class="vcard-hint__dot"></span>Tap the card for details';
+  hint.innerHTML = '<span class="vcard-hint__dot"></span>Tap the tablet for details';
   document.body.append(hint);
   const hintPos = new THREE.Vector3();
-  function openCard(vcard) {
+  let cardOpener = null; // focus returns here when the card closes
+  function openCard(tab) {
     closeCard();
-    const k = vcard.userData.member;
+    cardOpener = document.activeElement;
+    const k = tab.userData.member;
     const card = members[k]?.querySelector('.member__card');
     if (!card) return;
-    // Grow from the visiting card's spot on screen.
-    const p = vcard.getWorldPosition(new THREE.Vector3()).project(camera);
+    // Grow from the tablet's spot on screen.
+    const p = tab.getWorldPosition(new THREE.Vector3()).project(camera);
     const sx = ((p.x + 1) / 2) * window.innerWidth, sy = ((1 - p.y) / 2) * window.innerHeight;
     const left = (window.innerWidth - card.offsetWidth) / 2, top = (window.innerHeight - card.offsetHeight) / 2;
     card.style.transformOrigin = `${sx - left}px ${sy - top}px`;
@@ -430,16 +597,46 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     if (members[openMember].contains(document.activeElement)) document.activeElement.blur();
     members[openMember].classList.remove('is-open');
     openMember = -1;
+    if (cardOpener?.isConnected && cardOpener !== document.body) cardOpener.focus({ preventScroll: true });
+    cardOpener = null;
   }
+
+  // One selection flow. On the scrolling page the room's only clickable things
+  // are the desk tablets; in the studio (Explore) every target is, and
+  // a pick goes to onSelect (explore.js).
+  let mode = 'scroll';
+  let focusPose = null; // the studio's camera target (see focus below)
+  let onSelect = () => {};
   window.addEventListener('click', (e) => {
     if (e.target.closest('.member__close')) return closeCard();
     if (e.target.closest('.member__card')) return;
+    if (mode === 'studio') {
+      if (e.target.closest(UI)) return; // e.g. the panel button that just opened a card
+      if (openMember >= 0) return closeCard();
+      const id = pickAt(e);
+      if (id) onSelect(id);
+      return;
+    }
     const v = cardAt(e);
     if (v) openCard(v);
     else closeCard();
   });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCard(); });
+  // A card closes first; explore.js sees defaultPrevented and leaves its panel alone.
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && openMember >= 0) {
+      closeCard();
+      e.preventDefault();
+    }
+  });
+  // Hover: cards on the page; in the studio, the target under a mouse pointer,
+  // picked at most ~12 times a second from the render loop.
+  let hovered = null, highlighted = null, lastPointer = null, lastPick = 0;
   window.addEventListener('pointermove', (e) => {
+    if (mode === 'studio') {
+      lastPointer = e.pointerType === 'mouse' ? e : null;
+      if (!lastPointer) hovered = null;
+      return;
+    }
     const v = e.pointerType === 'mouse' ? cardAt(e) : null;
     if (v === hot) return;
     hot?.material.color.setScalar(CARD_DIM);
@@ -448,11 +645,52 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     hot = v;
   }, { passive: true });
 
+  // The reticle: corner brackets and a name around the hovered target, or the
+  // one whose button has keyboard focus (highlight). Not colour alone: a frame
+  // and a label.
+  const reticle = document.createElement('div');
+  reticle.className = 'reticle';
+  reticle.setAttribute('aria-hidden', 'true');
+  reticle.innerHTML = '<span class="reticle__label"></span>';
+  document.body.append(reticle);
+  const reticleLabel = reticle.firstChild;
+  const corner = new THREE.Vector3();
+  let reticleId = null;
+  function drawReticle() {
+    const id = mode === 'studio' ? hovered || highlighted : null;
+    if (id !== reticleId) {
+      reticleId = id;
+      reticleLabel.textContent = id ? targets.get(id)?.label || '' : '';
+    }
+    const t = id && targets.get(id);
+    let on = !!t;
+    if (t) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let i = 0; i < 8; i++) {
+        corner.set(i & 1 ? t.box.max.x : t.box.min.x, i & 2 ? t.box.max.y : t.box.min.y, i & 4 ? t.box.max.z : t.box.min.z).project(camera);
+        if (corner.z > 1) { on = false; break; } // behind the camera
+        x0 = Math.min(x0, corner.x); x1 = Math.max(x1, corner.x);
+        y0 = Math.min(y0, corner.y); y1 = Math.max(y1, corner.y);
+      }
+      if (on) {
+        const W = window.innerWidth, H = window.innerHeight;
+        const l = Math.max(8, ((x0 + 1) / 2) * W), r = Math.min(W - 8, ((x1 + 1) / 2) * W);
+        const tp = Math.max(8, ((1 - y1) / 2) * H), b = Math.min(H - 8, ((1 - y0) / 2) * H);
+        on = r - l > 4 && b - tp > 4;
+        reticle.style.transform = `translate(${l.toFixed(1)}px, ${tp.toFixed(1)}px)`;
+        reticle.style.width = `${(r - l).toFixed(1)}px`;
+        reticle.style.height = `${(b - tp).toFixed(1)}px`;
+      }
+    }
+    reticle.classList.toggle('is-on', on);
+  }
+
   // ------------------------------------------------------------------ poses
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const poses = {
-    hero: { p: v3(-1.6, 1.75, 8.3), t: v3(0.6, 1.7, -3) },
-    wall: { p: v3(0, 2.35, 4.1), t: v3(0, 2.15, -6) },
+    // The whole project wall from the entrance: logo, plaques and the monitor grid.
+    hero: { p: v3(-0.6, 1.75, 8.6), t: v3(1.9, 1.45, -3) },
+    wall: { p: v3(2.6, 2.25, 6.2), t: v3(2.6, 2.1, -6) }, // the whole wall, monitor grid in frame
     teamIntro: { p: v3(0.4, 3.5, 7.6), t: v3(0, 0.7, 1.0) },
     teamAll: { p: v3(-0.6, 3.1, 8.2), t: v3(0.2, 0.8, 1.0) },
   };
@@ -468,8 +706,8 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
       const n = v3(0, 0, 1);
       const [w, h] = SCREEN_SIZE.proj;
       poses[`screen:${k}`] = { p: c.clone().addScaledVector(n, fitDistance(w, h) * 0.86), t: c.clone() };
-      poses[`near:${k}`] = { p: c.clone().addScaledVector(n, 2.7).add(v3(-0.2, -0.05, 0)), t: c.clone().add(v3(0, -0.05, 0)) };
-      poses[`back:${k}`] = { p: c.clone().addScaledVector(n, 4.4).add(v3(0, 0.35, 0)), t: c.clone().add(v3(0, -0.25, 0)) };
+      poses[`near:${k}`] = { p: c.clone().addScaledVector(n, 2.0).add(v3(-0.15, -0.04, 0)), t: c.clone().add(v3(0, -0.04, 0)) };
+      poses[`back:${k}`] = { p: c.clone().addScaledVector(n, 3.3).add(v3(0, 0.26, 0)), t: c.clone().add(v3(0, -0.18, 0)) };
     });
     void aspect;
   }
@@ -488,6 +726,22 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   }
   if (kiosk) poses.ai = { p: kiosk.localToWorld(v3(0.35, 1.75, 3.1)), t: kiosk.localToWorld(v3(0, 1.4, 0)) };
   poses.exit = { p: v3(3.6, 1.7, 3.9), t: v3(7.6, 1.45, 3.25) };
+  // Studio-only poses. Overview: the whole floor and the wall, from the entrance.
+  // Overview: the whole studio, every desk and the whole project wall, left of the
+  // object list. No lens at FOV can hold it from inside the room (the desks are
+  // ~12.5 m wide but only ~8 m away), so this pose widens it to a 96° horizontal
+  // view (frame() eases fov; 68° vertical at 16:10).
+  poses.overview = { p: v3(0, 3.8, 8.8), t: v3(0.25, 0.85, -0.5), hfov: 96 };
+  // Each artefact close up, from just in front of its desk and above the chair
+  // (which rolls back: near is the desk).
+  artefacts.forEach((a) => {
+    const k = a.userData.desk, g = desks[k].group, { x, z } = a.position;
+    poses[`art:${k}`] = { p: g.localToWorld(v3(x + 0.12, 1.32, z + 0.72)), t: g.localToWorld(v3(x, 0.86, z)), near: `desk:${k}` };
+  });
+  if (identity) {
+    const c = identity.position;
+    poses.identity = { p: v3(c.x + 3.6, 2.05, c.z + 0.25), t: v3(c.x, 2.2, c.z) };
+  }
 
   // ---------------------------------------------------------------- markers
   let markers = [];
@@ -524,25 +778,68 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
 
   // ------------------------------------------------------------------ sizing
   const root$ = document.documentElement;
+  // Push the subject right of centre on wide screens; the reading column (or the
+  // studio's panel) is on the left. The studio's overview has no panel but the
+  // object list on the right, so it pushes left instead. Eased in frame().
+  const shiftGoal = () => {
+    const w = window.innerWidth;
+    if (mode === 'studio') return w < 1100 ? 0 : focusPose?.key === 'overview' ? -0.09 : 0.14;
+    return w >= 1100 ? 0.14 : w >= 900 ? 0.08 : 0;
+  };
+  let shift = 0;
+  function applyShift() {
+    const w = window.innerWidth, h = window.innerHeight;
+    if (Math.abs(shift) > 1e-4) camera.setViewOffset(w, h, -w * shift, 0, w, h);
+    else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // Push the subject right of centre on wide screens; the reading column is on the left.
-    const shift = w >= 1100 ? 0.14 : w >= 900 ? 0.08 : 0;
-    if (shift) camera.setViewOffset(w, h, -w * shift, 0, w, h);
-    else camera.clearViewOffset();
-    camera.updateProjectionMatrix();
+    shift = shiftGoal();
+    applyShift();
     monitorPoses(camera.aspect);
     measure();
   }
   resize();
-  window.addEventListener('resize', resize);
+  let resizing = false; // coalesce a drag-resize into one resize per frame
+  window.addEventListener('resize', () => {
+    if (resizing) return;
+    resizing = true;
+    requestAnimationFrame(() => { resizing = false; resize(); });
+  });
   new ResizeObserver(() => measure()).observe(document.querySelector('main'));
   document.fonts?.ready.then(measure);
 
   evaluate();
   const cur = { p: goal.p.clone(), t: goal.t.clone(), dim: 0, light: 0 };
+
+  // ------------------------------------------------------------------ focus
+  // In the studio the camera flies to a target's pose instead of following the
+  // scroll. One move at a time: a new focus restarts the move from wherever the
+  // camera is, so rapid clicks re-aim it and nothing can complete late.
+  // focus(null) flies back to the scroll position's pose and hands over to it.
+  // The move eases in and out over a time that grows with distance, and arcs
+  // up a little so it clears desks, lamps and the roadmap board.
+  const move = { p: new THREE.Vector3(), t: new THREE.Vector3(), start: 0, dur: 0, lift: 0 };
+  function focus(id) {
+    const key = id == null ? null : targets.get(id)?.pose ?? id;
+    const pose = key && poses[key];
+    if (key && !pose) {
+      console.warn(`Studio: no camera pose for "${id}".`);
+      return false;
+    }
+    focusPose = pose ? { ...pose, key, near: pose.near || key, light: key === 'exit' ? 0.45 : 0 } : null;
+    if (!pose) evaluate();
+    const dist = (pose ? pose.p : goal.p).distanceTo(cur.p);
+    move.p.copy(cur.p);
+    move.t.copy(cur.t);
+    move.start = elapsed;
+    move.dur = stillMotion ? 0 : THREE.MathUtils.clamp(0.7 + dist * 0.16, 0.8, 2.4);
+    move.lift = Math.min(0.7, dist * 0.08);
+    return true;
+  }
 
   // ------------------------------------------------------------------- loop
   const frustum = new THREE.Frustum();
@@ -560,12 +857,39 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     clock.update(now);
     const dt = Math.min(clock.getDelta(), 0.1);
     elapsed += dt;
-    evaluate();
+    rgbTime.value = elapsed;
+    if (focusPose) {
+      goal.p.copy(focusPose.p);
+      goal.t.copy(focusPose.t);
+      goal.dim = 0;
+      goal.light = focusPose.light;
+      goal.near = focusPose.near;
+    } else evaluate();
+    const mt = move.dur ? (elapsed - move.start) / move.dur : 1;
+    if (mt < 1) {
+      const e = mt < 0.5 ? 4 * mt ** 3 : 1 - (-2 * mt + 2) ** 3 / 2;
+      goal.p.lerpVectors(move.p, goal.p, e).y += move.lift * Math.sin(Math.PI * e);
+      goal.t.lerpVectors(move.t, goal.t, e);
+    }
     const k = 1 - Math.exp(-dt * 5.5);
     cur.p.lerp(goal.p, k);
     cur.t.lerp(goal.t, k);
     cur.dim += (goal.dim - cur.dim) * k;
     cur.light += (goal.light - cur.light) * k;
+    // A pose may widen the lens to a horizontal angle (the studio overview), so a
+    // narrower window zooms out to keep the same width in view; else FOV.
+    const fovGoal = focusPose?.hfov
+      ? Math.min(85, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(focusPose.hfov / 2)) / camera.aspect)))
+      : FOV;
+    if (Math.abs(camera.fov - fovGoal) > 0.01) {
+      camera.fov += (fovGoal - camera.fov) * k;
+      applyShift();
+    }
+    const sg = shiftGoal();
+    if (Math.abs(sg - shift) > 1e-4) {
+      shift += (sg - shift) * k;
+      applyShift();
+    }
     camera.position.copy(cur.p);
     camera.lookAt(cur.t);
     root$.style.setProperty('--dim', cur.dim.toFixed(3));
@@ -576,7 +900,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     exitLight.intensity = cur.light * 26; // its resting glow is in the lightmap
     if (exitGlow) exitGlow.scale.setScalar(1 + cur.light * 0.02);
 
-    // Desk reveal: the approached desk's lamp and accent light come up.
+    // Desk reveal: the approached desk's accent light comes up.
     const ad = activeDesk();
     if (ad >= 0) {
       deskLight.position.lerp(desks[ad].lampPos, k);
@@ -614,16 +938,25 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
 
     chairs.forEach((ch, i) => {
       if (!ch) return;
-      ch.off += ((i === ad ? CHAIR_BACK : 0) - ch.off) * k;
+      // Sumant's stays put: the hoodie hung on it, print out, faces his desk camera.
+      ch.off += ((i === ad && i !== 2 ? CHAIR_BACK : 0) - ch.off) * k;
       ch.c.position.z = ch.z + ch.off;
     });
     if (openMember >= 0 && ad !== lastDesk) closeCard(); // moved on to another desk
     lastDesk = ad;
-    vcards.forEach((v) => {
+    tablets.forEach((v) => {
       const active = v.userData.member === ad && openMember < 0;
       v.userData.halo.material.opacity = active ? (stillMotion ? 0.5 : 0.38 + 0.3 * Math.sin(elapsed * 3.2)) : 0.15;
     });
-    const hv = !opened && openMember < 0 && vcards.find((v) => v.userData.member === ad);
+    artefacts.forEach((a) => a.userData.update(stillMotion ? 0 : elapsed));
+    if (mode === 'studio' && lastPointer && elapsed - lastPick > 0.08) {
+      lastPick = elapsed;
+      const id = pickAt(lastPointer);
+      if (id !== hovered) document.documentElement.style.cursor = id ? 'pointer' : '';
+      hovered = id;
+    }
+    drawReticle();
+    const hv = mode === 'scroll' && !opened && openMember < 0 && tablets.find((v) => v.userData.member === ad);
     if (hv) {
       hv.getWorldPosition(hintPos).project(camera);
       hint.style.left = `${((hintPos.x + 1) / 2) * window.innerWidth}px`;
@@ -653,6 +986,31 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   progress(0.96);
   requestAnimationFrame(frame);
 
-  if (location.search.includes('debug')) window.__studio = { renderer, scene, camera, goal, poses, markers: () => markers };
-  return { measure, poses };
+  // Hidden tab: requestAnimationFrame already stops the loop; stop the video too.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) videos.forEach(({ v }) => v.pause());
+  });
+
+  const studio = {
+    measure,
+    poses,
+    focus,
+    targets: () => [...targets.values()].map(({ id, label }) => ({ id, label })),
+    // 'scroll': the page drives the camera; 'studio': Explore.
+    setMode(m) {
+      mode = m;
+      hovered = highlighted = lastPointer = null;
+      document.documentElement.style.cursor = '';
+      if (m === 'scroll') closeCard();
+    },
+    onSelect: (fn) => { onSelect = fn; },
+    highlight: (id) => { highlighted = id; },
+    openCard: (k) => {
+      const v = tablets.find((c) => c.userData.member === k);
+      if (v) openCard(v);
+      return !!v;
+    },
+  };
+  if (location.search.includes('debug')) window.__studio = { renderer, scene, camera, goal, poses, markers: () => markers, studio };
+  return studio;
 }

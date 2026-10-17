@@ -2,7 +2,9 @@
 
     python e2e/check.py [base_url] [out_dir]
 
-Desktop (3D): scrolls to each camera marker and screenshots it.
+Desktop (3D): scrolls to each camera marker and screenshots it; then Explore
+(a monitor clicked in the room, desk, artefacts, identity wall) and back to
+the page.
 Mobile (no 3D): screenshots the plain page.
 Flows: AI guide answers a suggested question; inquiry form round-trips.
 Exits non-zero if the page logs errors or a flow fails.
@@ -54,7 +56,7 @@ with sync_playwright() as pw:
     LOCAL_ONLY = ("X4122", "frame-ancestors", "does not match the recipient window's origin")
     page.on("console", lambda m: m.type in ("error", "warning") and not any(t in m.text for t in LOCAL_ONLY) and errors.append(f"{m.type}: {m.text}"))
     page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
-    page.goto(BASE)
+    page.goto(BASE + ("&" if "?" in BASE else "?") + "debug")  # ?debug exposes the scene for the overview check
     try:
         page.wait_for_selector("html.ready", timeout=60000)
     except Exception:
@@ -78,6 +80,56 @@ with sync_playwright() as pw:
         page.wait_for_timeout(1800)
         page.screenshot(path=str(OUT / f"d{i:02d}_{pose.replace(':', '-')}{'_' + str(offset) if offset else ''}.png"))
 
+    # Studio: Explore (explore.js). The camera flies for up to ~2.4 s.
+    def studio_fail(msg):
+        failures.append(f"studio: {msg}")
+    y_before = page.evaluate("scrollY")
+    page.evaluate("document.querySelector('.nav [data-studio]').click()")
+    page.wait_for_timeout(2500)
+    if not page.evaluate("document.documentElement.classList.contains('in-studio')"):
+        studio_fail("Explore did not start")
+    page.screenshot(path=str(OUT / "s00_overview.png"))
+    # The overview shows the whole studio: every desk and monitor lands on screen, left of the object list.
+    hidden = page.evaluate("""() => {
+        const { scene, camera } = window.__studio || {};
+        if (!scene) return ['(run with ?debug to check)'];
+        const list = document.querySelector('.hotspots').getBoundingClientRect();
+        const names = [0, 1, 2, 3, 4].map(k => 'desk_' + k).concat([0, 1, 2, 3, 4, 5].map(k => 'proj_screen_' + k));
+        return names.filter(n => {
+            const v = scene.getObjectByName(n).getWorldPosition(camera.position.clone()).project(camera);
+            const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight;
+            return !(v.z < 1 && x > 0 && x < list.left && y > 0 && y < innerHeight);
+        });
+    }""")
+    if hidden:
+        studio_fail(f"overview leaves out {hidden}")
+    # Click monitor 03 where it is drawn (its list button's reticle shows where): the room picks it.
+    page.focus('.hotspots [data-target="screen:2"]')
+    page.wait_for_timeout(300)
+    xy = page.evaluate("(() => { const r = document.querySelector('.reticle').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+    name = page.evaluate("document.querySelector('[data-target=\"screen:2\"]').lastChild.textContent")
+    page.evaluate("document.activeElement.blur()")
+    page.mouse.click(*xy)
+    page.wait_for_timeout(2600)
+    if page.text_content(".focus__title") != name:
+        studio_fail(f"clicking monitor 03 opened {page.text_content('.focus__title')!r}")
+    page.screenshot(path=str(OUT / "s01_monitor.png"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    for target in ("desk:2", "art:2", "art:3", "art:4", "identity"):
+        page.click(f'.hotspots [data-target="{target}"]')
+        page.wait_for_timeout(2600)
+        page.screenshot(path=str(OUT / f"s02_{target.replace(':', '-')}.png"))
+        if page.locator(".focus").is_hidden():
+            studio_fail(f"{target} opened no panel")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(300)
+    # Back to the page where it was.
+    page.click(".modebar [data-studio-exit]")
+    page.wait_for_timeout(1500)
+    if page.evaluate("document.documentElement.classList.contains('in-studio')") or page.evaluate("scrollY") != y_before:
+        studio_fail("Back to the page did not restore the page")
+
     # AI guide flow
     page.click(".device")
     page.click(".chat__suggest button >> nth=0")
@@ -100,6 +152,8 @@ with sync_playwright() as pw:
     m.on("pageerror", lambda e: m_errors.append(str(e)))
     m.goto(BASE)
     print("mobile mode:", m.evaluate("document.documentElement.className") or "(plain)")
+    if m.locator(".hero__modes").is_visible() or m.locator(".studio-ui").is_visible():
+        failures.append("mobile shows the 3D studio's controls")
     for i, sel in enumerate(["#enter", "#project-cropdesk", "#project-cropdesk .tour", "#project-aqua-nest .tour", "#project-sanketa", "#team", "#team-ranjith", "#ai", "#inquiry"]):
         m.locator(sel).first.scroll_into_view_if_needed()
         m.wait_for_timeout(400)

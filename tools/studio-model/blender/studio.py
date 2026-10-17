@@ -3,16 +3,16 @@
 # The Blender stage of tools/studio-model/export.js. Reads build/studio-raw.glb
 # (the three.js studio) and:
 #   1. chamfers hard box edges so they catch light,
-#   2. lights the room (ambient, ceiling panels, desk lamps, glowing screens),
+#   2. lights the room (ambient, ceiling panels, glowing screens),
 #   3. bakes that Cycles lighting (direct + bounced, soft shadows, occlusion)
 #      into one lightmap atlas, stored in UV0 of every lit mesh,
 #   4. writes build/studio-lit.glb, build/lightmap.png and build/studio.blend,
 #   5. with --stills, renders Cycles stills to build/render-*.png.
 # The site multiplies the lightmap in (scene.js) and adds the few realtime
 # lights it keeps (wall spots, fill, desk and exit lights) on top.
-import bpy, bmesh, math, os, sys, time
+import bpy, bmesh, json, math, os, re, sys, time
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 OUT = os.path.abspath(argv[0])
@@ -57,7 +57,7 @@ for i, o in enumerate(set(scene.objects) - before):
 # (scene.js poses desk:k, at three.js (0.5, ·, 2.2) in the desk's frame).
 PROPS = {
     'prop_nas': ('desk_2', 0.64, 0.06),     # Sumant
-    'prop_router': ('desk_2', 0.25, -0.33),
+    'prop_wifi_kit': ('desk_2', -0.5, 0.08),  # front-left, where the laptop was
     'prop_gpu': ('desk_3', 0.55, 0.24),     # Charith
     'prop_robot': ('desk_4', 0.62, 0.15),   # Vignesh
 }
@@ -101,11 +101,150 @@ unbaked = {o for o in set(scene.objects) - before if o.type == 'MESH'}
 for i, o in enumerate(unbaked):
     o.name = o.data.name = f'Mesh_{9500 + i}'
 
+# Sumant's hoodie (tools/hoodie-model: print.py → hoodie.py → build/hoodie.glb), hung
+# over the back of his chair, printed front out. It is authored in chair_2's own
+# frame, so its root goes straight under it (and rolls back with the chair). Lit
+# live like the helmet: its print is a texture, and baked fabric next to live-lit
+# print would not match.
+before = set(scene.objects)
+bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(__file__), '../../hoodie-model/build/hoodie.glb'))
+hoodie = next(o for o in set(scene.objects) - before if not o.parent)
+hoodie.parent = objs['chair_2']
+for i, o in enumerate(o for o in set(scene.objects) - before if o.type == 'MESH'):
+    o.name = o.data.name = f'Mesh_{9600 + i}'
+    unbaked.add(o)
+
+# Headphones on Charith's desk: a third-party model (tools/headphones-model/CREDITS.md,
+# CC BY 4.0, credited in the site footer). It comes rigged: the pose is applied to
+# the mesh and the skeleton (and the importer's bone-shape icosphere) dropped. Then it
+# is scaled to a real 18 cm and laid flat, headband to the back, at a free spot on the
+# desk's front left. Lit live like the helmet.
+before = set(scene.objects)
+bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(__file__), '../../headphones-model/headphones.glb'))
+added = set(scene.objects) - before
+parts = [o for o in added if o.type == 'MESH' and o.name.startswith('Object_')]
+for o in parts:
+    bpy.context.view_layer.objects.active = o
+    for m in [m for m in o.modifiers if m.type == 'ARMATURE']:
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    world_m = o.matrix_world.copy()
+    o.parent = None
+    o.matrix_world = world_m
+bpy.ops.object.select_all(action='DESELECT')
+for o in parts:
+    o.select_set(True)
+bpy.context.view_layer.objects.active = parts[0]
+bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+for o in added - set(parts):
+    bpy.data.objects.remove(o)
+for o in [o for o in scene.objects if o.type == 'MESH' and o.name.startswith('Icosphere')]:
+    bpy.data.objects.remove(o)  # the importer's bone shape, unlinked from the scene but still listed
+lo = Vector(map(min, *[v.co for o in parts for v in o.data.vertices]))
+hi = Vector(map(max, *[v.co for o in parts for v in o.data.vertices]))
+hp = bpy.data.objects.new('headphones', None)
+scene.collection.objects.link(hp)
+for o in parts:
+    o.data.transform(Matrix.Translation(-(lo + hi) / 2))  # centred on the origin
+    o.parent = hp
+hp.scale = (0.18 / (hi.x - lo.x),) * 3
+hp.rotation_euler = (math.radians(-90), 0, math.radians(18))  # flat, headband toward the back (+Y), turned a little
+bpy.context.view_layer.update()
+bottom = min((o.matrix_world @ v.co).z for o in parts for v in o.data.vertices)
+hp.location.z -= bottom  # rest on z = 0 before it goes onto the desk
+hp.parent = objs['desk_3']
+hp.location = P(-0.41, 0.75, 0.29) + Vector((0, 0, hp.location.z))
+for i, o in enumerate(parts):
+    o.name = o.data.name = f'Mesh_{9800 + i}'
+    unbaked.add(o)
+log(f'headphones: {len(parts)} meshes, {sum(len(o.data.polygons) for o in parts)} faces')
+
+# ------------------------------------------------------------------ wall logo
+# The MANAVEX wordmark (the site's own, studio/_wordmark.html) as dimensional
+# letters on the project wall, where ../wall_layout.json puts it: white letters
+# and brand-orange swooshes, extruded and bevelled (wall_art.py prints a blue halo
+# behind them). Kept out of the bake like the helmet; the site lights it live,
+# and a faint self-glow keeps its colours in the dark room.
+HERE = os.path.dirname(__file__)
+LOGO = json.load(open(os.path.join(HERE, '../wall_layout.json')))['logo']
+svg = open(os.path.join(HERE, '../../..', LOGO['source']), encoding='utf-8').read()
+svg = re.sub(r'\{#.*?#\}', '', svg, flags=re.S).strip()
+head = svg[:svg.index('<defs>')]
+
+def logo_material(name, rgb, metallic, roughness, glow):
+    m = bpy.data.materials.new(name)
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*rgb, 1)
+    b.inputs['Metallic'].default_value = metallic
+    b.inputs['Roughness'].default_value = roughness
+    b.inputs['Emission Color'].default_value = (*rgb, 1)
+    b.inputs['Emission Strength'].default_value = glow
+    return m
+
+ink = logo_material('logo_ink', (0.86, 0.84, 0.8), 0.6, 0.3, 0.06)
+# A deep base orange: the room's exposure and tone mapping lift it to the logo's #F49B2D.
+swoosh = logo_material('logo_swoosh', (0.85, 0.18, 0.01), 0.25, 0.32, 0.2)
+parts = []
+for fill, body in re.findall(r'<g fill="([^"]+)">(.*?)</g>', svg, flags=re.S):  # letters, then swooshes
+    path = os.path.join(OUT, f'wordmark-{len(parts)}.svg')
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(f'{head}<g fill="#ffffff">{body}</g></svg>')
+    before = set(scene.objects)
+    bpy.ops.import_curve.svg(filepath=path)
+    curves = [o for o in scene.objects if o not in before]
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in curves:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = curves[0]
+    if len(curves) > 1:
+        bpy.ops.object.join()
+    part = bpy.context.view_layer.objects.active
+    part.data.materials.clear()
+    part.data.materials.append(swoosh if fill.startswith('url') else ink)
+    for sp in part.data.splines:
+        sp.material_index = 0
+    parts.append(part)
+assert len(parts) == 2, 'the wordmark should have a letters group and a swooshes group'
+
+# Size to the layout's width, then extrude and bevel in metres (curve units ÷ scale).
+bpy.context.view_layer.update()
+box = [p.matrix_world @ Vector(c) for p in parts for c in p.bound_box]
+s = LOGO['width'] / (max(v.x for v in box) - min(v.x for v in box))
+bevel = 0.003
+for p in parts:
+    p.scale = [v * s for v in p.scale]
+    k = abs(p.scale.x)
+    cu = p.data
+    cu.dimensions, cu.fill_mode = '2D', 'BOTH'
+    cu.extrude = (LOGO['depth'] / 2 - bevel) / k  # extrude runs both ways from the outline
+    cu.bevel_depth, cu.bevel_resolution = bevel / k, 1
+    cu.resolution_u = 3  # the wordmark has ~680 curves; 3 steps each keep it smooth at wall scale
+bpy.ops.object.select_all(action='DESELECT')
+for p in parts:
+    p.select_set(True)
+bpy.context.view_layer.objects.active = parts[0]
+bpy.ops.object.convert(target='MESH')
+bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+bpy.ops.object.join()
+logo = bpy.context.view_layer.objects.active
+logo.name = logo.data.name = 'wall_logo'
+logo.rotation_euler = (math.pi / 2, 0, 0)  # drawing plane XY → standing on the wall, facing the room (-Y)
+bpy.context.view_layer.update()
+cx, cy = LOGO['center']
+target = P(cx, cy, -6 + 0.005 + LOGO['standoff'] + LOGO['depth'] / 2)
+corners = [logo.matrix_world @ Vector(c) for c in logo.bound_box]
+logo.location += target - sum(corners, Vector()) / 8
+bpy.context.view_layer.update()
+placed = logo.matrix_world.copy()
+logo.parent = objs['studio']
+logo.matrix_world = placed
+unbaked.add(logo)
+log(f"wall logo: {logo.dimensions.x:.2f} × {logo.dimensions.y:.2f} m, {len(logo.data.polygons)} faces, materials {[m.name for m in logo.data.materials]}")
+
 # ------------------------------------------------------------ classify meshes
 # Runtime-textured surfaces (scene.js swaps their material for a canvas or a
 # photo), meshes with their own texture (desk.glb's screens, which
 # keep UV0 for it) and pure emitters need no lightmap; everything else gets one.
-RUNTIME = ('proj_screen_', 'proj_plate_', 'desk_screen', 'ai_screen', 'board_screen', 'window_view', 'neon_sign', 'sketch_', 'laptop_screen', 'table_screen_', 'desk_frame_', 'led_desk_')
+RUNTIME = ('proj_screen_', 'desk_screen', 'ai_screen', 'board_screen', 'window_view', 'wall_art', 'neon_sign', 'sketch_', 'laptop_screen', 'table_screen_', 'led_desk_')
 def emitter(m):  # unlit (no Principled BSDF on import), or black + emissive
     b = m.node_tree.nodes.get('Principled BSDF')
     return not b or (b.inputs['Emission Strength'].default_value > 0 and max(b.inputs['Base Color'].default_value[:3]) == 0)
@@ -251,7 +390,6 @@ def light(name, kind, pos, energy, color=(1, 1, 1), aim=None, **props):
     scene.collection.objects.link(o)
     return o
 
-WARM = (1.0, 0.85, 0.66)
 # Soft ambient from the whole ceiling (the site's old hemisphere light), now
 # with real occlusion: darker under desks, chairs and shelves.
 light('ambient', 'AREA', P(0, 4.02, 1.5), 110, (0.72, 0.82, 1.0), aim=P(0, 0, 1.5), shape='RECTANGLE', size=14.6, size_y=14.6)
@@ -262,14 +400,6 @@ for x, z in [(-3.5, -3), (0, -3), (3.5, -3), (-3.5, 1.5), (0, 1.5), (3.5, 1.5), 
 # The wall spots and the warm fill stay realtime in scene.js (their highlights
 # are most of what they add on these dark surfaces), so they are not baked.
 light('exit_spill', 'AREA', P(7.45, 1.3, 3.25), 40, (1.0, 0.94, 0.86), aim=P(5, 0.4, 3.25), shape='RECTANGLE', size=1.2, size_y=2.4)
-# Each desk lamp: a small warm spot from the shade onto the work area.
-for k in range(5):
-    shade, desk = objs.get(f'desk_lamp_{k}'), objs.get(f'desk_{k}')
-    if shade and desk:
-        aim = desk.matrix_world @ P(0, 0.75, 0.15)
-        pos = shade.matrix_world.translation.copy()
-        pos += (aim - pos).normalized() * 0.03  # just out of the shade
-        light('desk_lamp', 'SPOT', pos, 30, WARM, aim=aim, spot_size=2.0, spot_blend=0.9, shadow_soft_size=0.04)
 world = bpy.data.worlds.new('studio')
 world.use_nodes = True
 world.node_tree.nodes['Background'].inputs['Color'].default_value = (0.002, 0.0024, 0.003, 1)
@@ -449,8 +579,8 @@ if STILLS:
     cam.data.sensor_fit = 'VERTICAL'
     cam.data.angle = math.radians(42)
     for name, p, t in [
-        ('hero', P(-1.6, 1.75, 8.3), P(0.6, 1.7, -3)),
-        ('wall', P(0, 2.35, 4.1), P(0, 2.15, -6)),
+        ('hero', P(-0.6, 1.75, 8.6), P(1.9, 1.45, -3)),
+        ('wall', P(2.6, 2.25, 6.2), P(2.6, 2.1, -6)),
         ('team', P(-0.6, 3.1, 8.2), P(0.2, 0.8, 1.0)),
     ]:
         cam.location = p

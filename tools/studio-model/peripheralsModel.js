@@ -123,7 +123,8 @@ export function buildMouse() {
 // ------------------------------------------------------- mechanical keyboard
 // Ranjith's full-size black mechanical board: floating caps, each over its own
 // RGB glow pad coloured by row, a lit logo panel above the arrows, three
-// indicator LEDs and a volume knob.
+// indicator LEDs and a volume knob. plain: Sumant's version of the same board — black
+// caps with white legends, no RGB or logo panel, a black knob.
 // Each entry: [x of first key in units, row, key widths]; negative widths are gaps.
 const MK_KEYS = [
   [0, 0, [1, -1, 1, 1, 1, 1, -0.5, 1, 1, 1, 1, -0.5, 1, 1, 1, 1]],
@@ -138,7 +139,7 @@ const MK_KEYS = [
 const MK_TALL = [[21.5, 2], [21.5, 4]]; // numpad + and Enter span two rows
 const MK_GLOW = [0xff3a1a, 0xff2238, 0x2f6bff, 0x2fe06a, 0xa040ff, 0xff2a3a]; // per row, as in the photo
 
-export function buildMechKeyboard() {
+export function buildMechKeyboard({ plain = false } = {}) {
   const kb = new THREE.Group();
   kb.name = 'mech_keyboard';
   const black = new THREE.MeshStandardMaterial({ name: 'mk_case', color: 0x121315, roughness: 0.5, metalness: 0.2 });
@@ -146,7 +147,8 @@ export function buildMechKeyboard() {
   const glow = MK_GLOW.map((c, r) => new THREE.MeshBasicMaterial({ name: `mk_glow_${r}`, color: c }));
   const silver = new THREE.MeshStandardMaterial({ name: 'mk_knob', color: 0xc9ccd1, roughness: 0.25, metalness: 0.9 });
   const orange = new THREE.MeshStandardMaterial({ name: 'mk_logo', color: 0x000000, emissive: new THREE.Color(0xff9a2a), emissiveIntensity: 2.5 });
-  const blueLed = new THREE.MeshStandardMaterial({ name: 'mk_led', color: 0x000000, emissive: new THREE.Color(0x3a7dff), emissiveIntensity: 3 });
+  const blueLed = new THREE.MeshStandardMaterial({ name: plain ? 'mk_led_white' : 'mk_led', color: 0x000000, emissive: new THREE.Color(plain ? 0xe8eef5 : 0x3a7dff), emissiveIntensity: plain ? 1.5 : 3 });
+  const legend = new THREE.MeshBasicMaterial({ name: 'mk_legend', color: 0xd8dadf });
   const add = (geo, m, pos, rot = [0, 0, 0]) => {
     const mesh = new THREE.Mesh(stripUv(geo), m);
     mesh.position.set(...pos);
@@ -163,7 +165,8 @@ export function buildMechKeyboard() {
   const key = (x, r, n, h = 1) => {
     const pos = [x0 + x * U + (n * U) / 2, caseH + 0.0085, rowZ(r) + ((h - 1) * U) / 2];
     add(new THREE.BoxGeometry(n * U - 0.003, 0.009, h * U - 0.003), cap, pos);
-    add(new THREE.BoxGeometry(n * U - 0.0012, 0.001, h * U - 0.0012), glow[r], [pos[0], caseH + 0.0005, pos[2]]);
+    if (plain) add(new THREE.BoxGeometry(0.0035, 0.0004, 0.0022), legend, [pos[0] - (n * U) / 2 + 0.0055, caseH + 0.0132, pos[2] - (h * U) / 2 + 0.0055]);
+    else add(new THREE.BoxGeometry(n * U - 0.0012, 0.001, h * U - 0.0012), glow[r], [pos[0], caseH + 0.0005, pos[2]]);
   };
   MK_KEYS.forEach(([x, r, widths]) => widths.forEach((n) => {
     if (n > 0) key(x, r, n);
@@ -172,11 +175,13 @@ export function buildMechKeyboard() {
   MK_TALL.forEach(([x, r]) => key(x, r, 1, 2));
 
   // Logo panel between the nav keys and the arrows; LEDs and knob over the numpad.
-  add(new THREE.BoxGeometry(3 * U - 0.003, 0.002, U - 0.003), cap, [x0 + 16.75 * U, caseH + 0.003, rowZ(3)]);
-  add(new THREE.BoxGeometry(0.036, 0.0005, 0.0055), orange, [x0 + 16.75 * U, caseH + 0.0042, rowZ(3)]);
+  if (!plain) {
+    add(new THREE.BoxGeometry(3 * U - 0.003, 0.002, U - 0.003), cap, [x0 + 16.75 * U, caseH + 0.003, rowZ(3)]);
+    add(new THREE.BoxGeometry(0.036, 0.0005, 0.0055), orange, [x0 + 16.75 * U, caseH + 0.0042, rowZ(3)]);
+  }
   [19, 20, 21].forEach((x) => add(new THREE.CylinderGeometry(0.0012, 0.0012, 0.001, 8), blueLed, [x0 + x * U, caseH + 0.0005, rowZ(0)]));
-  add(new THREE.CylinderGeometry(0.011, 0.011, 0.014, 28), silver, [x0 + 22 * U, caseH + 0.007, rowZ(0)]);
-  add(new THREE.CylinderGeometry(0.008, 0.008, 0.0005, 20), black, [x0 + 22 * U, caseH + 0.0142, rowZ(0)]);
+  add(new THREE.CylinderGeometry(0.011, 0.011, 0.014, 28), plain ? black : silver, [x0 + 22 * U, caseH + 0.007, rowZ(0)]);
+  add(new THREE.CylinderGeometry(0.008, 0.008, 0.0005, 20), plain ? silver : black, [x0 + 22 * U, caseH + 0.0142, rowZ(0)]);
 
   // USB cable out of the back-left edge, down to the desk and away.
   const cx = x0 + 1.6 * U;
@@ -232,4 +237,92 @@ export function buildClearMouse() {
     add(new THREE.CylinderGeometry(0.0022, 0.0022, 0.002, 10), M.white, [x, 0.0115, z]));
   add(shellGeometry(CLEAR_MOUSE), M.clear); // last, so it draws over the internals
   return m;
+}
+
+// ---------------------------------------------------------- office mouse
+// Sumant's plain black wireless mouse (Charith's, in light grey), ~100 × 60 × 36 mm, symmetric, front toward
+// -z: a split between the buttons, a recessed wheel, a small light under it and a
+// plain grey ring near the palm (no maker's logo).
+const OFFICE_MOUSE = { w: 0.03, h: 0.036, l: 0.05, taper: 0.12, drop: 0.25 };
+export function buildOfficeMouse({ color = 0x1a1b1d } = {}) {
+  const m = new THREE.Group();
+  m.name = 'office_mouse';
+  const body = new THREE.MeshStandardMaterial({ name: `om_shell_${color.toString(16)}`, color, roughness: 0.55 });
+  const dark = new THREE.MeshStandardMaterial({ name: 'om_dark', color: 0x070708, roughness: 0.6 });
+  const wheel = new THREE.MeshStandardMaterial({ name: 'om_wheel', color: 0x2a2b2e, roughness: 0.5 });
+  const grey = new THREE.MeshStandardMaterial({ name: 'om_grey', color: 0x8d9095, roughness: 0.4, metalness: 0.4 });
+  const add = (geo, mat, pos = [0, 0, 0], rot = [0, 0, 0]) => {
+    const mesh = new THREE.Mesh(stripUv(geo), mat);
+    mesh.position.set(...pos);
+    mesh.rotation.set(...rot);
+    m.add(mesh);
+    return mesh;
+  };
+  add(shellGeometry(OFFICE_MOUSE), body);
+  add(new THREE.BoxGeometry(0.0012, 0.003, 0.03), dark, [0, 0.0262, -0.027], [-0.49, 0, 0]); // button split (heights follow the shell)
+  add(new RoundedBoxGeometry(0.009, 0.004, 0.017, 1, 0.002), dark, [0, 0.0278, -0.022], [-0.45, 0, 0]); // wheel well
+  add(new THREE.CylinderGeometry(0.0068, 0.0068, 0.006, 20), wheel, [0, 0.0262, -0.022], [0, 0, Math.PI / 2]);
+  add(new THREE.BoxGeometry(0.0015, 0.0006, 0.004), grey, [0, 0.0331, -0.007]); // indicator
+  add(new THREE.TorusGeometry(0.0062, 0.0006, 6, 32), grey, [0, 0.0289, 0.03], [Math.PI / 2 - 0.55, 0, 0]);
+  return m;
+}
+
+// ------------------------------------------------------- 75% keyboard
+// Charith's two-tone 75% mechanical board (theme 'grey'; Vignesh's is 'midnight': dark caps,
+// cyan Esc and Enter): a charcoal case over a grey plate, light
+// grey alpha caps, dark modifiers, nav column and arrows, the F-row in alternating
+// blocks of four, a black knob with a silver top at the top right.
+// Rows back to front: [x of first key in units, key widths, dark key indices].
+const K75 = [
+  [0, [1, -0.25, 1, 1, 1, 1, -0.25, 1, 1, 1, 1, -0.25, 1, 1, 1, 1, -0.25, 1], [0, 6, 7, 8, 9, 17]], // Esc, F1–4, F5–8 (dark), F9–12, Del; negatives are gaps
+  [0, [...Array(13).fill(1), 2, 1], [13, 14]],
+  [0, [1.5, ...Array(12).fill(1), 1.5, 1], [0, 14]],
+  [0, [1.75, ...Array(11).fill(1), 2.25, 1], [0, 12, 13]],
+  [0, [2.25, ...Array(10).fill(1), 1.75, 1, 1], [0, 11, 12, 13]],
+  [0, [1.25, 1.25, 1.25, 6.25, 1, 1, 1, 1, 1, 1], [0, 1, 2, 4, 5, 6, 7, 8, 9]],
+];
+// Colours per theme: case, plate, alpha caps, modifier caps, legend on alphas, accent caps.
+const K75_THEMES = {
+  grey: [0x2e3034, 0x6c7076, 0xd7dade, 0x3b3e43, 0x34373c, null],
+  midnight: [0x15171b, 0x24272c, 0x2c3036, 0x1b1d21, 0xd5dbe2, 0x4fc9dc],
+};
+const K75_ACCENT = [[0, 0], [3, 12]]; // [row, key]: Esc and Enter
+export function build75Keyboard({ theme = 'grey' } = {}) {
+  const kb = new THREE.Group();
+  kb.name = 'keyboard_75';
+  const [caseC, plateC, lightC, darkC, inkC, accentC] = K75_THEMES[theme];
+  const M = {
+    case: new THREE.MeshStandardMaterial({ name: `k75_case_${theme}`, color: caseC, roughness: 0.45, metalness: 0.35 }),
+    plate: new THREE.MeshStandardMaterial({ name: `k75_plate_${theme}`, color: plateC, roughness: 0.5, metalness: 0.3 }),
+    light: new THREE.MeshStandardMaterial({ name: `k75_cap_light_${theme}`, color: lightC, roughness: 0.55 }),
+    dark: new THREE.MeshStandardMaterial({ name: `k75_cap_dark_${theme}`, color: darkC, roughness: 0.55 }),
+    accent: accentC && new THREE.MeshStandardMaterial({ name: `k75_cap_accent_${theme}`, color: accentC, roughness: 0.5 }),
+    inkDark: new THREE.MeshBasicMaterial({ name: `k75_ink_${theme}`, color: inkC }),
+    inkLight: new THREE.MeshBasicMaterial({ name: 'k75_ink_light', color: 0xe6e8eb }),
+    knob: new THREE.MeshStandardMaterial({ name: 'k75_knob', color: 0x121315, roughness: 0.4, metalness: 0.5 }),
+    silver: new THREE.MeshStandardMaterial({ name: 'k75_knob_top', color: 0xc9ccd1, roughness: 0.25, metalness: 0.9 }),
+  };
+  const add = (geo, m, pos) => {
+    const mesh = new THREE.Mesh(stripUv(geo), m);
+    mesh.position.set(...pos);
+    kb.add(mesh);
+    return mesh;
+  };
+  const u = 0.019, w = 16 * u, d = 6.25 * u, caseH = 0.016;
+  const x0 = -w / 2, z0 = -d / 2;
+  add(new RoundedBoxGeometry(w + 0.02, caseH, d + 0.02, 2, 0.005), M.case, [0, caseH / 2, 0]);
+  add(new THREE.BoxGeometry(w + 0.004, 0.002, d + 0.004), M.plate, [0, caseH + 0.001, 0]);
+  const rowZ = (r) => z0 + (r + (r > 0 ? 0.25 : 0) + 0.5) * u;
+  K75.forEach(([x, widths, darks], r) => widths.forEach((n, i) => {
+    if (n < 0) { x -= n; return; }
+    const cx = x0 + (x + n / 2) * u, cz = rowZ(r), dark = darks.includes(i);
+    const accent = M.accent && K75_ACCENT.some(([ar, ai]) => ar === r && ai === i);
+    add(new RoundedBoxGeometry(n * u - 0.0028, 0.009, u - 0.0028, 1, 0.0015), accent ? M.accent : dark ? M.dark : M.light, [cx, caseH + 0.0065, cz]);
+    add(new THREE.BoxGeometry(0.0034, 0.0004, 0.0022), dark ? M.inkLight : M.inkDark, [cx - (n * u) / 2 + 0.0055, caseH + 0.0112, cz - u / 2 + 0.0055]);
+    x += n;
+  }));
+  // The knob sits at the end of the F-row, where the 75% layout leaves one unit free.
+  add(new THREE.CylinderGeometry(0.0085, 0.0085, 0.014, 28), M.knob, [x0 + 15.5 * u, caseH + 0.008, rowZ(0)]);
+  add(new THREE.CylinderGeometry(0.006, 0.006, 0.0006, 24), M.silver, [x0 + 15.5 * u, caseH + 0.0153, rowZ(0)]);
+  return kb;
 }

@@ -3,19 +3,18 @@
 //
 // Units are metres. The visitor enters at +z and faces the project wall at z = -6.
 // Names matter: studio/static/studio/js/scene.js finds these nodes at runtime.
-//   proj_screen_0..5        wall monitors (canvas textures applied at runtime)
-//   proj_plate_0..5         name plate under each wall monitor (project name drawn at runtime)
+//   proj_screen_0..5        wall monitors, a 2 × 3 grid in steel frames (wall_layout.json; textures at runtime)
 //   desk_k / desk_screen_k  workstations 0..4 (Jaswant, Ranjith, sumant, Charith, Vignesh);
-//                           desk_0 holds tools/desk-model's desk.glb, with no screen/frame/lamp/led nodes
-//   desk_screen2_k          second screen (Charith, Vignesh)
-//   desk_frame_k            photo frame on each desk
-//   desk_lamp_k             desk lamp shade
+//                           desk_0 holds tools/desk-model's desk.glb, with no screen/frame/led nodes (no desk has a lamp)
+//   desk_screen2_k          second screen (Sumant: the second curved monitor; Charith)
 //   led_desk_k              under-desk strip, recoloured per person
 //   chair_k                 desk chair; the site rolls it back at that desk
 //   spin_k                  props the site rotates
 //   cradle_l / cradle_r     Newton's cradle end balls the site swings (Ranjith)
 //   board_screen            roadmap board beside the last desk (all projects)
 //   window_view             night city behind the right-wall windows
+//   wall_art                the project wall's printed design (wall_art.py → wall-art.webp, applied at runtime)
+//   wall_logo               MANAVEX letters on the project wall (added by blender/studio.py)
 //   neon_sign               MANAVEX neon on the left wall
 //   sketch_0..1             Ranjith's 3D-design sketches
 //   desk_screen2_1          Ranjith's second monitor
@@ -24,18 +23,24 @@
 //   ai_kiosk / ai_screen / ai_ring
 //   exit_door / exit_glow
 // Screen sizes here must match SCREEN_SIZE in scene.js.
+import fs from 'fs';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildCar } from './carModel.js';
-import { buildKeyboard, buildMouse, buildMechKeyboard, buildClearMouse } from './peripheralsModel.js';
+import { buildKeyboard, buildMouse, buildMechKeyboard, buildClearMouse, buildOfficeMouse, build75Keyboard } from './peripheralsModel.js';
 import { buildIotKit } from './iotModel.js';
-import { buildLaptop } from './laptopModel.js';
+import { buildLaptop, buildSilverLaptop } from './laptopModel.js';
 import { buildCupHolder } from './drinkModel.js';
 import { buildCradle } from './cradleModel.js';
 import { buildMotoFigurine } from './motoModel.js';
+import { buildCharger } from './chargerModel.js';
+import { buildTank } from './tankModel.js';
 
 export const ROOM = { w: 15, h: 4.2, back: -6, front: 9 };
-export const WALL_MONITORS = [-5.5, -3.3, -1.1, 1.1, 3.3, 5.5].map((x) => ({ x, y: 2.35, z: -5.86 }));
+// The project wall's design, shared with blender/studio.py and wall_art.py.
+export const WALL = JSON.parse(fs.readFileSync(new URL('./wall_layout.json', import.meta.url), 'utf8'));
+// Monitor groups: centred on their steel frame, which sits on the mural (5 mm off the wall).
+export const WALL_MONITORS = WALL.monitors.map(([x, y]) => ({ x, y, z: ROOM.back + 0.005 + WALL.monitor.frameDepth / 2 }));
 // Windows in the right wall (x = ROOM.w / 2): z ranges, sill and head heights.
 export const WINDOWS = [[-4.8, -2.8], [-1.8, 0.2]];
 const SILL = 0.85, HEAD = 3.0;
@@ -119,12 +124,36 @@ export class StudioModel {
     return g;
   }
 
+  // A curved monitor (radius R, edges toward the viewer at +z): bezel and screen are
+  // bent around a vertical axis R in front of the panel, keeping the screen's UVs.
+  #curvedMonitor(parent, w, h, pos, rot, name, R = 1.0, bezel = 0.015, depth = 0.025) {
+    const g = new THREE.Group();
+    g.position.set(...pos);
+    g.rotation.set(...rot);
+    parent.add(g);
+    const bend = (geo) => {
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const a = p.getX(i) / R, r = R - p.getZ(i);
+        p.setXYZ(i, r * Math.sin(a), p.getY(i), R - r * Math.cos(a));
+      }
+      geo.computeVertexNormals();
+      return geo;
+    };
+    this.#mesh(bend(new THREE.BoxGeometry(w + bezel * 2, h + bezel * 2, depth, 32, 1, 1)), this.mats.bezel, g);
+    this.#mesh(bend(new THREE.PlaneGeometry(w, h, 32, 1).translate(0, 0, depth / 2 + 0.0015)), this.mats.screen, g, undefined, undefined, name);
+    this.#rbox(0.12, 0.1, 0.03, 0.006, this.mats.bezel, g, [0, 0, -depth / 2 - 0.012]); // VESA mount
+    return g;
+  }
+
   // -------------------------------------------------------------- materials
   #materials() {
     this.#mat('floor', 0x16181b, { roughness: 0.38, metalness: 0.1 });
     this.#mat('wall', 0x1d2024, { roughness: 0.92 });
     this.#mat('wall_feature', 0x121417, { roughness: 0.85 });
-    this.#mat('slat', 0x2a2620, { roughness: 0.7 });
+    this.#mat('wall_art', 0x0b0c0e, { roughness: 0.9 });
+    this.#mat('wall_frame', 0x14171b, { roughness: 0.5, metalness: 0.5 });
+    this.#mat('frame_rim', 0x5c636c, { roughness: 0.35, metalness: 0.85 });
     this.#mat('ceiling', 0x101113, { roughness: 1 });
     this.#mat('rug', 0x24272c, { roughness: 1 });
     this.#mat('bezel', 0x0b0c0e, { roughness: 0.35, metalness: 0.4 });
@@ -155,12 +184,11 @@ export class StudioModel {
     this.#mat('sticky_c', 0xeb8a6b, { roughness: 0.9 });
     this.#mat('sticky_d', 0x7fb2f0, { roughness: 0.9 });
     this.#mat('model_print', 0xd8d2c4, { roughness: 0.5, flatShading: true });
-    this.#mat('frame_wood', 0x2c241c, { roughness: 0.6 });
     this.#mat('cable_light', 0xbfc3c8, { roughness: 0.5 });
     this.#glow('led_warm', 0xffb46b, 2.2);
+    this.#glow('cove_warm', 0xffa860, 2.4);
     this.#glow('led_cool', 0x6fd3ff, 2.4);
     this.#glow('ceil_panel', 0xfff3e0, 1.6);
-    this.#glow('lamp_glow', 0xffd9a0, 2.5);
     this.#glow('rack_led_g', 0x4cff9a, 3);
     this.#glow('rack_led_a', 0xffb347, 3);
     this.#glow('ai_glow', 0x7cf0ff, 3);
@@ -198,13 +226,17 @@ export class StudioModel {
     this.#box(w, 0.09, 0.015, M.skirting, g, [0, 0.045, front - 0.008]);
     [[back + 0.12, 2.6], [3.9, front]].forEach(([a, b]) => this.#box(0.015, 0.09, b - a, M.skirting, g, [w / 2 - 0.008, 0.045, (a + b) / 2]));
 
-    // Feature panel and vertical slats behind the monitor row.
-    this.#box(13.4, 2.3, 0.04, M.wall_feature, g, [0, 2.35, back + 0.02]);
-    for (let x = -6.6; x <= 6.61; x += 0.3) this.#box(0.06, 3.6, 0.05, M.slat, g, [x, 1.9, back + 0.06]);
+    // The project wall's printed design (wall_art: the site maps wall-art.webp onto it;
+    // its own dark material keeps it from glowing in the bake).
+    this.#mesh(new THREE.PlaneGeometry(w, h), M.wall_art, g, [0, h / 2, back + 0.005], undefined, 'wall_art');
 
-    // LED strips: skirting and a line under the monitors.
-    this.#box(w - 0.4, 0.02, 0.02, M.led_warm, g, [0, 0.04, back + 0.12]);
-    this.#box(13.2, 0.015, 0.02, M.led_cool, g, [0, 1.62, back + 0.1]);
+    // Warm cove light round the project wall, as in its design: the skirting strip, a
+    // line along the top and one down the right edge (cove_warm; the left wall's
+    // skirting keeps led_warm, which the site turns into its RGB strip).
+    const { top: coveTop, rightX } = WALL.cove;
+    this.#box(w - 0.4, 0.02, 0.02, M.cove_warm, g, [0, 0.04, back + 0.12]);
+    this.#box(w - 0.2, 0.02, 0.03, M.cove_warm, g, [0, coveTop, back + 0.02]);
+    this.#box(0.02, coveTop - 0.06, 0.03, M.cove_warm, g, [rightX, (coveTop + 0.06) / 2, back + 0.02]);
     this.#box(0.02, 0.02, d - 0.4, M.led_warm, g, [-w / 2 + 0.03, 0.04, cz]);
 
     // Ceiling: beams and light panels.
@@ -230,19 +262,22 @@ export class StudioModel {
   }
 
   // ----------------------------------------------------------- project wall
+  // The monitor grid (wall_layout.json), as in the wall's design: each monitor in a
+  // recessed steel frame with a light metal rim, mounted flush on the wall.
   #projectWall() {
     const M = this.mats;
+    const { screen: [sw, sh], bezel, frame: [fw, fh], frameDepth: fd } = WALL.monitor;
+    const r = 0.012, bd = 0.03;
     WALL_MONITORS.forEach(({ x, y, z }, k) => {
       const g = new THREE.Group();
       g.name = `proj_${k}`;
       g.position.set(x, y, z);
       this.group.add(g);
-      this.#rbox(1.86, 1.08, 0.06, 0.012, M.bezel, g, [0, 0, 0]);
-      this.#screen(1.78, 1.0, g, [0, 0, 0.031], undefined, `proj_screen_${k}`);
-      this.#box(0.3, 0.2, 0.08, M.desk_frame, g, [0, 0, -0.07]);
-      this.#box(0.56, 0.08, 0.012, M.desk_frame, g, [0, -0.63, 0.02]);
-      this.#box(0.006, 0.03, 0.004, M.led_cool, g, [-0.25, -0.63, 0.028]);
-      this.#screen(0.46, 0.06, g, [0.02, -0.63, 0.0275], undefined, `proj_plate_${k}`);
+      this.#box(fw, fh, fd, M.wall_frame, g, [0, 0, 0]);
+      [[fw, r, 0, fh / 2 - r / 2], [fw, r, 0, r / 2 - fh / 2], [r, fh - 2 * r, r / 2 - fw / 2, 0], [r, fh - 2 * r, fw / 2 - r / 2, 0]]
+        .forEach(([w, h, px, py]) => this.#box(w, h, 0.004, M.frame_rim, g, [px, py, fd / 2 + 0.002]));
+      this.#rbox(sw + 2 * bezel, sh + 2 * bezel, bd, 0.006, M.bezel, g, [0, 0, fd / 2 + bd / 2]);
+      this.#screen(sw, sh, g, [0, 0, fd / 2 + bd + 0.0015], undefined, `proj_screen_${k}`);
     });
   }
 
@@ -280,35 +315,21 @@ export class StudioModel {
     this.#box(W - 0.2, 0.32, 0.02, M.desk_frame, g, [0, top - 0.25, -0.34]);
     this.#box(W - 0.1, 0.012, 0.012, M.led_cool, g, [0, top - 0.055, 0.38], undefined, `led_desk_${k}`);
 
-    // Primary monitor on a stand, facing +z (the chair).
+    // Primary monitor on a stand, facing +z (the chair); Sumant has two curved ones (#sumant).
     const mw = k === 1 ? 1.0 : 0.66;
     const mh = 0.38;
     const my = top + 0.36;
-    this.#cyl(0.012, 0.012, 0.3, M.metal, g, [0, top + 0.15, -0.26]);
-    this.#rbox(0.22, 0.012, 0.16, 0.004, M.metal, g, [0, top + 0.006, -0.26]);
-    this.#monitor(g, mw, mh, [0, my, -0.24], [-0.06, 0, 0], `desk_screen_${k}`);
+    if (k !== 2) {
+      this.#cyl(0.012, 0.012, 0.3, M.metal, g, [0, top + 0.15, -0.26]);
+      this.#rbox(0.22, 0.012, 0.16, 0.004, M.metal, g, [0, top + 0.006, -0.26]);
+      this.#monitor(g, mw, mh, [0, my, -0.24], [-0.06, 0, 0], `desk_screen_${k}`);
+    }
 
     // Ranjith's keyboard and mouse are modelled from photos (see #ranjith).
-    if (k > 1) {
-      this.#rbox(0.44, 0.018, 0.14, 0.005, M.plastic_dark, g, [0, top + 0.009, 0.12]);
-      this.#rbox(0.06, 0.02, 0.1, 0.01, M.plastic_dark, g, [0.34, top + 0.01, 0.13]);
-    }
+    // (Everyone else's keyboard and mouse are built in their own method below.)
     this.#chair(g, k);
 
-    // Photo frame, left of the monitor, angled toward the chair.
-    const fr = new THREE.Group();
-    fr.position.set(-W / 2 + 0.2, top + 0.13, -0.12);
-    fr.rotation.set(-0.25, 0.35, 0);
-    g.add(fr);
-    this.#box(0.2, 0.26, 0.015, M.frame_wood, fr, [0, 0, 0]);
-    this.#mesh(new THREE.PlaneGeometry(0.16, 0.21), M.screen, fr, [0, 0.002, 0.009], undefined, `desk_frame_${k}`);
-
-    // Desk lamp (left side for Charith, whose right side holds a second screen).
-    const lx = k === 3 ? -W / 2 + 0.1 : W / 2 - 0.15;
-    this.#cyl(0.07, 0.08, 0.02, M.desk_frame, g, [lx, top + 0.01, -0.25]);
-    this.#cyl(0.008, 0.008, 0.42, M.metal, g, [lx, top + 0.22, -0.25], [0.2, 0, 0]);
-    this.#cyl(0.03, 0.08, 0.09, M.desk_frame, g, [lx, top + 0.44, -0.18], [0.5, 0, 0]);
-    this.#mesh(new THREE.CircleGeometry(0.075, 24), M.lamp_glow, g, [lx, top + 0.415, -0.15], [Math.PI / 2 + 0.5, 0, 0], `desk_lamp_${k}`);
+    // (Each desk's tablet, with the member's photo, is added at runtime by scene.js.)
 
     [null, this.#ranjith, this.#sumant, this.#charith, this.#vignesh][k].call(this, g, top, W);
   }
@@ -319,6 +340,13 @@ export class StudioModel {
     c.name = `chair_${k}`; // scene.js rolls it back while the camera is at this desk
     c.position.set(0.05, 0, 0.78);
     c.rotation.y = Math.PI + (k - 2) * 0.12;
+    // Sumant's sits pulled out to the left and turned a little, so from his desk camera
+    // the hoodie's print on it and everything on the desk are all in clear view (it does
+    // not roll back at his desk: scene.js).
+    if (k === 2) {
+      c.position.x -= 0.35;
+      c.rotation.y -= 0.2;
+    }
     parent.add(c);
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
@@ -364,8 +392,8 @@ export class StudioModel {
   }
 
   // Ranjith — CTO, full-stack, 3D: ultrawide, a Newton's cradle, sketches, a desktop printer,
-  // a black RGB mechanical keyboard, a clear mouse, a motorcycle figurine and a Diet Coke
-  // in a cup holder clamped to the desk's front edge.
+  // a black RGB mechanical keyboard, a clear mouse, a motorcycle figurine, a model tank, a
+  // supercharged muscle car and a Diet Coke in a cup holder clamped to the desk's front edge.
   #ranjith(g, top, W) {
     const M = this.mats;
     const kb = buildMechKeyboard();
@@ -380,6 +408,18 @@ export class StudioModel {
     moto.position.set(0.68, top, 0.24);
     moto.rotation.y = Math.atan2(-(0.78 - 0.24), 0.05 - 0.68);
     g.add(moto);
+    // A 1:18 supercharged muscle car under the ultrawide, right of the keyboard,
+    // three-quarters on to the desk camera with its nose to the left.
+    const charger = buildCharger();
+    charger.position.set(0.3, top, -0.12);
+    charger.rotation.y = Math.atan2(-0.8, -0.6);
+    charger.scale.setScalar(1 / 18);
+    g.add(charger);
+    // A 1:40 model tank front-left, in front of the sketches, gun turned toward the desk camera.
+    const tank = buildTank();
+    tank.position.set(-0.6, top + 0.005, 0.315); // its track loop dips 5 mm below its origin
+    tank.rotation.y = -0.25;
+    g.add(tank);
     const cup = buildCupHolder(); // clamped to the front edge near the right corner
     cup.position.set(0.82, top, 0.4);
     cup.rotation.y = -Math.PI / 2; // clamp's outward +x → desk front (+z)
@@ -408,7 +448,9 @@ export class StudioModel {
     this.#box(0.4, 0.015, 0.015, M.led_warm, p, [0, 0.58, 0.26]);
   }
 
-  // sumant — reliability & security: server rack, laptop, security key, network switch.
+  // Sumant — reliability & security: two curved monitors, the laptop (security key beside it) in
+  // the middle, a server rack with the network switch on top; the NAS and the Wi-Fi testing kit
+  // are Blender props (blender/studio.py PROPS).
   #sumant(g, top, W) {
     const M = this.mats;
     const r = new THREE.Group();
@@ -424,19 +466,34 @@ export class StudioModel {
         this.#box(0.014, 0.014, 0.006, mat, r, [-0.2 + l * 0.03, y, 0.318]);
       }
     }
-    const lp = new THREE.Group();
-    lp.position.set(-0.45, top, 0.03);
-    lp.rotation.y = 0.3;
+    // Dual curved monitors on their own stands, turned a little toward the chair.
+    [-1, 1].forEach((s, i) => {
+      const x = s * 0.355;
+      this.#cyl(0.012, 0.012, 0.36, M.metal, g, [x, top + 0.18, -0.29]);
+      this.#rbox(0.22, 0.012, 0.16, 0.004, M.metal, g, [x, top + 0.006, -0.28]);
+      this.#curvedMonitor(g, 0.66, 0.38, [x, top + 0.42, -0.22], [-0.06, -s * 0.12, 0], i ? 'desk_screen2_2' : 'desk_screen_2');
+    });
+    // A silver 15.6" laptop in the middle (lid clear of the monitors), a plain full-size
+    // mechanical keyboard in front of it and a black wireless mouse (peripheralsModel.js).
+    const lp = buildSilverLaptop({ open: 0.25, screenName: 'laptop_screen_2' });
+    lp.position.set(0, top, 0.0);
     g.add(lp);
-    this.#rbox(0.32, 0.012, 0.22, 0.004, M.plastic_dark, lp, [0, 0.006, 0]);
-    this.#rbox(0.32, 0.22, 0.008, 0.004, M.plastic_dark, lp, [0, 0.11, -0.11], [-0.25, 0, 0]);
-    this.#rbox(0.05, 0.008, 0.018, 0.003, M.metal, g, [-0.22, top + 0.004, 0.2]);
-    this.#cyl(0.006, 0.006, 0.01, M.led_warm, g, [-0.205, top + 0.01, 0.2]);
-    this.#box(0.36, 0.04, 0.16, M.desk_frame, g, [0.4, top + 0.02, -0.15]);
-    for (let i = 0; i < 6; i++) this.#box(0.02, 0.014, 0.004, M.rack_led_g, g, [0.27 + i * 0.05, top + 0.025, -0.069]);
+    const kb = buildMechKeyboard({ plain: true });
+    kb.position.set(0, top, 0.235);
+    g.add(kb);
+    const ms = buildOfficeMouse();
+    ms.position.set(0.31, top, 0.24);
+    ms.rotation.y = -0.12;
+    g.add(ms);
+    this.#rbox(0.05, 0.008, 0.018, 0.003, M.metal, g, [0.215, top + 0.004, 0.07], [0, 0.3, 0]); // security key, by the laptop
+    this.#cyl(0.006, 0.006, 0.01, M.led_warm, g, [0.229, top + 0.01, 0.066]);
+    // Network switch on top of the rack, ports and LEDs to the front.
+    this.#box(0.44, 0.045, 0.3, M.desk_frame, r, [0, 1.3225, 0.12]);
+    for (let i = 0; i < 6; i++) this.#box(0.03, 0.016, 0.004, M.rack_led_g, r, [-0.15 + i * 0.06, 1.325, 0.272]);
   }
 
-  // Charith — AI/ML lead: dual screens (one portrait), GPU tower, research notes.
+  // Charith — AI/ML lead: dual screens (one portrait), GPU tower, research notes, and a grey
+  // laptop, a two-tone 75% keyboard and a light-grey mouse (laptopModel.js, peripheralsModel.js).
   #charith(g, top, W) {
     const M = this.mats;
     this.#cyl(0.012, 0.012, 0.3, M.metal, g, [0.58, top + 0.15, -0.24]);
@@ -448,20 +505,32 @@ export class StudioModel {
     this.#rbox(0.24, 0.52, 0.5, 0.01, M.plastic_dark, t, [0, 0.26, 0]);
     this.#box(0.004, 0.42, 0.4, M.gpu_glow, t, [0.122, 0.27, 0]);
     for (let i = 0; i < 4; i++) this.#box(0.22, 0.012, 0.3, M.paper, g, [-0.5, top + 0.006 + i * 0.012, 0.0], [0, 0.1 * i, 0]);
-    this.#box(0.36, 0.008, 0.24, M.paper, g, [-0.15, top + 0.004, 0.22], [0, -0.15, 0]);
+    // Laptop front-left of centre (between the notes and the neural sculpture, its lid clear of
+    // the monitor), the keyboard in front of it, the mouse to its right, short of the GPU stand.
+    const lp = buildSilverLaptop({ finish: 'grey', screenName: 'laptop_screen_3' });
+    lp.position.set(-0.1, top, 0.05);
+    g.add(lp);
+    const kb = build75Keyboard();
+    kb.position.set(0.08, top, 0.27);
+    g.add(kb);
+    const ms = buildOfficeMouse({ color: 0xb4b7bc });
+    ms.position.set(0.33, top, 0.29);
+    ms.rotation.y = -0.1;
+    g.add(ms);
   }
 
-  // Vignesh — agentic AI & chatbots: monitor + tablet with the chat, a voice-assistant puck,
-  // and the team's roadmap board standing beside the last desk in the row.
+  // Vignesh — agentic AI & chatbots: monitor, a dark 75% keyboard with cyan accents and a
+  // graphite mouse, a voice-assistant puck, and the team's roadmap board beside the last desk.
   #vignesh(g, top, W) {
     const M = this.mats;
     this.#roadmapBoard(g, W);
-    const tb = new THREE.Group();
-    tb.position.set(-0.55, top, -0.05);
-    tb.rotation.set(0, 0.45, 0);
-    g.add(tb);
-    this.#box(0.12, 0.02, 0.1, M.desk_frame, tb, [0, 0.01, 0]);
-    this.#monitor(tb, 0.18, 0.26, [0, 0.16, 0.01], [-0.3, 0, 0], 'desk_screen2_4', 0.01, 0.012);
+    const kb = build75Keyboard({ theme: 'midnight' });
+    kb.position.set(0, top, 0.13);
+    g.add(kb);
+    const ms = buildOfficeMouse({ color: 0x2a2d33 });
+    ms.position.set(0.24, top, 0.12);
+    ms.rotation.y = -0.1;
+    g.add(ms);
     this.#cyl(0.07, 0.08, 0.12, M.plastic_light, g, [0.6, top + 0.06, -0.12], undefined, '', 32);
     const ring = new THREE.Group();
     ring.name = 'spin_4';
@@ -503,8 +572,8 @@ export class StudioModel {
 
   // ---------------------------------------------------------- meeting table
   // A long table between the desks and the project wall: one laptop per wall
-  // monitor, each cabled over the table's back edge, across the floor and up a
-  // wall raceway into its monitor. Papers, a notebook and pens between them.
+  // monitor, each cabled over the table's back edge and across the floor to a
+  // floor box under its monitor's column. Papers, a notebook and pens between them.
   #meetingTable() {
     const M = this.mats;
     const Z = -2.7, L = 3.4, D = 1.2, top = 0.75;
@@ -527,16 +596,18 @@ export class StudioModel {
       lap.position.set(x, top, laptopZ);
       lap.rotation.y = (x / L) * -0.25; // fan slightly toward the middle
       g.add(lap);
-      // Laptop port → back edge → floor → straight to the wall under its monitor → up the raceway.
-      const cx = x - 0.2, rx = mon.x + 0.7, wz = mon.z - Z;
-      const floor = [0.15, 0.4, 0.65, 0.9].map((t) => [cx + (rx - cx) * t, 0.006, -0.85 + (wz + 0.04 + 0.85) * t]);
+      // Laptop port → back edge → floor → across to its column's floor box (in front of the
+      // wall's cove strip), side by side by row.
+      const cx = x - 0.2, rx = mon.x - 0.4 + Math.floor(k / 2) * 0.07, wz = ROOM.back - Z + 0.33;
+      const floor = [0.15, 0.4, 0.65, 0.9].map((t) => [cx + (rx - cx) * t, 0.006, -0.85 + (wz + 0.85) * t]);
       this.#cable(g, [
         [x - 0.15, top + 0.006, laptopZ - 0.07], [cx, top + 0.006, laptopZ - 0.16], [cx, top + 0.006, back + 0.25],
         [cx, top + 0.006, back + 0.03], [cx, top - 0.04, back - 0.03], [cx, 0.35, back - 0.07], [cx, 0.03, back - 0.15],
-        [cx, 0.006, -0.85], ...floor, [rx, 0.006, wz + 0.04], [rx, 0.05, wz - 0.03], [rx, 0.3, wz - 0.035],
+        [cx, 0.006, -0.85], ...floor, [rx, 0.006, wz], [rx, 0.035, wz - 0.06],
       ], 0.006).material = M.cable_light;
-      // Cable raceway from the skirting up to the monitor's underside.
-      this.#box(0.05, 1.8, 0.025, M.desk_frame, g, [rx, 0.9, wz - 0.035]);
+    });
+    [...new Set(WALL_MONITORS.map((m) => m.x))].forEach((col) => {
+      this.#box(0.32, 0.05, 0.12, M.plastic_dark, g, [col - 0.33, 0.025, ROOM.back - Z + 0.25]);
     });
 
     // A4 sheets with a few printed lines, a stack, a notebook and pens on the back half.
@@ -678,7 +749,8 @@ export class StudioModel {
     this.#box(0.03, 2.1, 0.3, M.desk_frame, s, [-1.1, 1.05, 0]);
     this.#box(0.03, 2.1, 0.3, M.desk_frame, s, [1.1, 1.05, 0]);
 
-    [[-6.6, -5.3], [6.6, -5.3], [-6.6, 7.8], [6.4, 7.6]].forEach(([x, z], i) => this.#plant(x, z, i + 1));
+    // (The back-right plant stands on the pier between the windows, clear of the monitor grid.)
+    [[-6.6, -5.3], [6.7, -2.3], [-6.6, 7.8], [6.4, 7.6]].forEach(([x, z], i) => this.#plant(x, z, i + 1));
 
     // The small things every real room has: an AC unit, sockets, a light switch,
     // a fire extinguisher by the exit and a wall clock.

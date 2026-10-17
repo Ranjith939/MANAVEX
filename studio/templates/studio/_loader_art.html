@@ -1,144 +1,189 @@
 {% comment %}
-Loading-screen artwork: blueprint sketches of what the studio builds, drawn
-only in strokes (no images, no text). landing.js gives every shape
-pathLength=1; each group draws itself as --progress passes its delay --d.
+Loading-screen artwork: general technology sketches, drawn only in strokes
+(no images, no text). landing.js gives every shape pathLength=1; each group
+draws itself as --progress passes its delay --d, and keeps moving (SMIL
+animations, paused under prefers-reduced-motion).
 
 Once loaded, these fade as the scroll story begins (_story_art.html).
 {% endcomment %}
 <svg class="loader__art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs><clipPath id="la-scope"><rect x="1204" y="114" width="200" height="132"/></clipPath></defs>
+
   <!-- Studio floor: a perspective grid running to the horizon under the logo. -->
   <g class="sk" style="--d:0">
     <path d="M800 640 L-400 900 M800 640 L0 900 M800 640 L320 900 M800 640 L620 900 M800 640 L980 900 M800 640 L1280 900 M800 640 L1600 900 M800 640 L2000 900"/>
     <path d="M220 700 H1380 M60 745 H1540 M-100 810 H1700 M-300 885 H1900"/>
   </g>
 
-  <!-- 10 · Agentic AI: a chat bubble handing work to a tool (gear), wired into the graph. -->
-  <g class="sk" style="--d:0.25; --c:#7cf0ff">
-    <rect x="100" y="20" width="120" height="42" rx="14" class="f" style="--f:#6fd3ff; --fo:0.35"/>
-    <path d="M130 62 L122 78 L146 62"/>
-    <path d="M118 36 H200 M118 48 H176" class="sk--faint"/>
-    <circle cx="308" cy="40" r="13" class="f" style="--f:#f49b2d"/><circle cx="308" cy="40" r="4"/>
-    <path d="M308 20 V25 M308 55 V60 M288 40 H293 M323 40 H328 M294 26 L297.5 29.5 M318.5 50.5 L322 54 M322 26 L318.5 29.5 M297.5 50.5 L294 54"/>
-    <path d="M220 41 H288 M238 86 L298 52" class="sk--dash"/>
+  <!-- Satellite circling a ringed planet, top left. -->
+  <g class="sk" style="--d:0.15">
+    <circle cx="250" cy="170" r="38"/>
+    <ellipse cx="250" cy="170" rx="66" ry="13" transform="rotate(-15 250 170)"/>
+    <ellipse cx="250" cy="170" rx="170" ry="58" class="sk--dash"/>
+    <g>
+      <rect x="-8" y="-6" width="16" height="12" rx="2"/>
+      <rect x="-34" y="-5" width="22" height="10"/><rect x="12" y="-5" width="22" height="10"/>
+      <path d="M-26.7 -5 V5 M-19.3 -5 V5 M19.3 -5 V5 M26.7 -5 V5 M-12 0 H-8 M8 0 H12"/>
+      <path d="M-5 -6 Q0 -15 5 -6 M0 -10 V-15"/>
+      <animateMotion dur="14s" repeatCount="indefinite" path="M80 170 A170 58 0 1 1 420 170 A170 58 0 1 1 80 170"/>
+    </g>
   </g>
 
-  <!-- 10 · AI: a node graph, top left. -->
-  <g class="sk" style="--d:0.15; --c:#7cf0ff">
-    <path d="M120 120 L230 90 L340 150 L200 220 L120 120 M230 90 L200 220 M340 150 L320 260 L200 220 M340 150 L450 110 L470 230 L320 260 M450 110 L340 150"/>
-    <circle cx="120" cy="120" r="7" class="f" style="--f:#7cf0ff"/><circle cx="230" cy="90" r="7" class="f" style="--f:#7cf0ff"/>
-    <circle cx="340" cy="150" r="14" class="f" style="--f:#b48cff"/><circle cx="340" cy="150" r="4"/>
-    <circle cx="200" cy="220" r="7" class="f" style="--f:#7cf0ff"/><circle cx="320" cy="260" r="7" class="f" style="--f:#7cf0ff"/>
-    <circle cx="450" cy="110" r="7" class="f" style="--f:#7cf0ff"/><circle cx="470" cy="230" r="10" class="f" style="--f:#b48cff"/>
-    <circle cx="340" cy="150" r="46" class="sk--dash"/>
+  <!-- Radar scope with a turning sweep and blinking contacts. -->
+  <g class="sk" style="--d:0.25">
+    <circle cx="680" cy="160" r="80"/><circle cx="680" cy="160" r="53"/><circle cx="680" cy="160" r="27" class="sk--faint"/>
+    <path d="M592 160 H768 M680 72 V248" class="sk--faint"/>
+    <g>
+      <path d="M680 160 V80" style="stroke:rgba(111, 211, 255, 0.55)"/>
+      <path d="M680 160 L640 90.7 A80 80 0 0 1 680 80" class="sk--faint"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 680 160" to="360 680 160" dur="4s" repeatCount="indefinite"/>
+    </g>
+    <circle cx="714" cy="126" r="3" style="stroke:rgba(111, 211, 255, 0.6)"><animate attributeName="opacity" values="1;0.1;1" dur="4s" repeatCount="indefinite"/></circle>
+    <circle cx="650" cy="198" r="3" style="stroke:rgba(111, 211, 255, 0.6)"><animate attributeName="opacity" values="0.1;1;0.1" dur="4s" repeatCount="indefinite"/></circle>
   </g>
 
-  <!-- 9 · Cloud and cybersecurity: a cloud holding a shield and keyhole. -->
-  <g class="sk" style="--d:0.2; --c:#9fd8ff">
-    <path d="M560 190 H740 A40 40 0 0 0 735 112 A55 55 0 0 0 632 92 A45 45 0 0 0 565 125 A33 33 0 0 0 560 190 Z" class="f" style="--f:#9fd8ff; --fo:0.3"/>
-    <path d="M650 116 L678 126 V148 C678 166 666 178 650 184 C634 178 622 166 622 148 V126 Z" class="f" style="--f:#f49b2d"/>
-    <circle cx="650" cy="144" r="6" class="f" style="--f:#0b0c0e; --fo:1"/>
-    <path d="M650 150 V163"/>
-    <path d="M610 190 V232 M690 190 V232 M600 232 H620 M680 232 H700" class="sk--faint"/>
-    <path d="M745 150 H805" class="sk--dash"/>
+  <!-- Atom: three orbits with electrons riding them. -->
+  <g class="sk" style="--d:0.35">
+    <circle cx="960" cy="160" r="9"/><circle cx="960" cy="160" r="3"/>
+    <g>
+      <ellipse cx="960" cy="160" rx="90" ry="28"/>
+      <circle r="4"><animateMotion dur="3s" repeatCount="indefinite" path="M870 160 A90 28 0 1 1 1050 160 A90 28 0 1 1 870 160"/></circle>
+    </g>
+    <g transform="rotate(60 960 160)">
+      <ellipse cx="960" cy="160" rx="90" ry="28"/>
+      <circle r="4"><animateMotion dur="4s" repeatCount="indefinite" path="M1050 160 A90 28 0 1 1 870 160 A90 28 0 1 1 1050 160"/></circle>
+    </g>
+    <g transform="rotate(-60 960 160)">
+      <ellipse cx="960" cy="160" rx="90" ry="28"/>
+      <circle r="4"><animateMotion dur="5s" repeatCount="indefinite" path="M870 160 A90 28 0 1 1 1050 160 A90 28 0 1 1 870 160"/></circle>
+    </g>
   </g>
 
-  <!-- 8 · Backend: a database. -->
-  <g class="sk" style="--d:0.35; --c:#b4a8ff">
-    <path d="M805 85 V160 A45 13 0 0 0 895 160 V85 Z" class="f" style="--f:#7b6cff; --fo:0.45"/>
-    <ellipse cx="850" cy="85" rx="45" ry="13" class="f" style="--f:#9b8cff"/>
-    <path d="M805 110 A45 13 0 0 0 895 110 M805 135 A45 13 0 0 0 895 135"/>
-    <circle cx="880" cy="122" r="2.5" class="f" style="--f:#4cff9a; --fo:1"/><circle cx="880" cy="147" r="2.5" class="f" style="--f:#4cff9a; --fo:1"/>
+  <!-- Oscilloscope with a running sine trace, top right. -->
+  <g class="sk" style="--d:0.3">
+    <rect x="1190" y="100" width="280" height="160" rx="8"/>
+    <rect x="1204" y="114" width="200" height="132" rx="2"/>
+    <path d="M1244 114 V246 M1284 114 V246 M1324 114 V246 M1364 114 V246 M1204 147 H1404 M1204 213 H1404" class="sk--faint"/>
+    <path d="M1204 180 H1404" class="sk--faint"/>
+    <circle cx="1437" cy="140" r="11"/><path d="M1437 140 L1443 132"/>
+    <circle cx="1437" cy="184" r="11"/><path d="M1437 184 L1430 177"/>
+    <path d="M1424 222 H1450 V236 H1424 Z"/>
+    <path d="M1230 260 V276 M1430 260 V276 M1214 276 H1446"/>
+    <g clip-path="url(#la-scope)">
+      <g>
+        <path d="M1204 180 q12.5 -40 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0" style="stroke:rgba(76, 255, 154, 0.5)"/>
+        <animateTransform attributeName="transform" type="translate" from="0 0" to="-50 0" dur="1.4s" repeatCount="indefinite"/>
+      </g>
+    </g>
   </g>
 
-  <!-- 7 · 3D and interiors (HOUSEMAX): an isometric room with a sofa and a window. -->
-  <g class="sk" style="--d:0.5; --c:#e8c9a0">
-    <path d="M930 172 V92 L1005 50 V130 Z" class="f" style="--f:#3a4658; --fo:0.7"/>
-    <path d="M1005 50 L1080 92 V172 L1005 130 Z" class="f" style="--f:#2c3647; --fo:0.7"/>
-    <path d="M930 172 L1005 215 L1080 172 L1005 130 Z" class="f" style="--f:#8a6243"/>
-    <path d="M1025 81 L1058 100 V135 L1025 116 Z" class="f" style="--f:#9fd8ff"/>
-    <path d="M958 164 L988 181 L1013 167 L983 150 Z" class="f" style="--f:#d0603f"/>
-    <path d="M958 176 L988 193 L1013 179 M958 176 V164 M1013 167 V179 M988 181 V193"/>
-    <path d="M945 120 L985 97 M945 140 L985 117" class="sk--faint"/>
+  <!-- Two wind turbines turning, left. -->
+  <g class="sk" style="--d:0.45">
+    <path d="M100 480 H310" class="sk--faint"/>
+    <path d="M146 480 L148 340 H152 L154 480"/>
+    <circle cx="150" cy="336" r="5"/>
+    <g>
+      <path d="M150 331 Q158 290 150 266 Q145 292 150 331"/>
+      <path d="M150 331 Q158 290 150 266 Q145 292 150 331" transform="rotate(120 150 336)"/>
+      <path d="M150 331 Q158 290 150 266 Q145 292 150 331" transform="rotate(240 150 336)"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 150 336" to="360 150 336" dur="6s" repeatCount="indefinite"/>
+    </g>
+    <path d="M242 480 L244 388 H246 L248 480"/>
+    <circle cx="245" cy="384" r="4"/>
+    <g>
+      <path d="M245 380 Q251 355 245 340 Q241 356 245 380"/>
+      <path d="M245 380 Q251 355 245 340 Q241 356 245 380" transform="rotate(120 245 384)"/>
+      <path d="M245 380 Q251 355 245 340 Q241 356 245 380" transform="rotate(240 245 384)"/>
+      <animateTransform attributeName="transform" type="rotate" from="40 245 384" to="400 245 384" dur="4.5s" repeatCount="indefinite"/>
+    </g>
   </g>
 
-  <!-- 6 · Web: a dashboard on a monitor, top right. -->
-  <g class="sk" style="--d:0.3; --c:#4cff9a">
-    <rect x="1180" y="80" width="320" height="190" rx="6" class="f" style="--f:#1b2230"/>
-    <rect x="1192" y="92" width="296" height="150" class="f" style="--f:#0f2a44"/>
-    <path d="M1320 270 V300 M1290 300 H1370 M1192 108 H1488"/>
-    <path d="M1205 125 V230 H1478"/>
-    <path d="M1205 225 L1240 200 L1275 210 L1310 170 L1345 180 L1380 140 L1415 155 L1450 120 L1475 128 V230 H1205 Z" class="f" style="--f:#4cff9a; --fo:0.18"/>
-    <path d="M1205 225 L1240 200 L1275 210 L1310 170 L1345 180 L1380 140 L1415 155 L1450 120 L1475 128"/>
-    <path d="M1222 230 V214 M1252 230 V206 M1282 230 V218 M1312 230 V196 M1342 230 V210" class="sk--faint"/>
-    <circle cx="1201" cy="100" r="2.5" class="f" style="--f:#ff8a7a; --fo:1"/><circle cx="1210" cy="100" r="2.5" class="f" style="--f:#ffb46b; --fo:1"/><circle cx="1219" cy="100" r="2.5" class="f" style="--f:#4cff9a; --fo:1"/>
+  <!-- Rocket hovering on a flickering flame. -->
+  <g class="sk" style="--d:0.55" transform="translate(-22 -55)">
+    <g>
+      <path d="M370 296 C384 312 386 338 384 420 H356 C354 338 356 312 370 296 Z"/>
+      <circle cx="370" cy="345" r="7"/>
+      <path d="M356 390 L340 424 H356 M384 390 L400 424 H384 M362 420 L360 430 H380 L378 420"/>
+      <path d="M362 432 Q370 470 378 432" style="stroke:rgba(244, 155, 45, 0.6)">
+        <animate attributeName="d" values="M362 432 Q370 470 378 432;M363 432 Q370 452 377 432;M362 432 Q370 470 378 432" dur="0.3s" repeatCount="indefinite"/>
+      </path>
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 -10;0 0" dur="2.4s" repeatCount="indefinite"/>
+    </g>
+    <path d="M334 330 V372 M408 344 V386" class="sk--dash"/>
   </g>
 
-  <!-- 1 · Agriculture: a leaf and a field sensor with its radio, left. -->
-  <g class="sk" style="--d:0.45; --c:#7ddc8f">
-    <path d="M90 440 C120 340 220 300 300 320 C280 400 200 452 90 440 Z" class="f" style="--f:#2f8a4c"/>
-    <path d="M90 440 Q190 382 300 320 M132 418 Q138 392 128 368 M170 397 Q182 368 176 340 M210 375 Q228 350 228 326 M150 410 Q176 420 200 418 M196 386 Q224 394 246 388"/>
-    <path d="M330 470 V372"/>
-    <path d="M316 372 H344 V346 H316 Z" class="f" style="--f:#f49b2d"/>
-    <path d="M322 346 V330 M338 346 V334"/>
-    <path d="M310 470 H352" class="sk--faint"/>
-    <path d="M318 318 Q330 306 342 318 M309 307 Q330 288 351 307 M300 296 Q330 270 360 296"/>
+  <!-- Quadcopter drone bobbing, rotors a blur, right. -->
+  <g class="sk" style="--d:0.65">
+    <g>
+      <rect x="1390" y="352" width="40" height="16" rx="6"/>
+      <path d="M1390 358 H1352 M1430 358 H1468 M1356 358 V349 M1464 358 V349"/>
+      <ellipse cx="1356" cy="347" rx="28" ry="2.5"><animate attributeName="rx" values="28;6;28" dur="0.18s" repeatCount="indefinite"/></ellipse>
+      <ellipse cx="1464" cy="347" rx="28" ry="2.5"><animate attributeName="rx" values="6;28;6" dur="0.18s" repeatCount="indefinite"/></ellipse>
+      <path d="M1398 368 L1392 382 H1386 M1422 368 L1428 382 H1434"/>
+      <circle cx="1410" cy="374" r="4"/>
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 -12;0 0" dur="2.6s" repeatCount="indefinite"/>
+    </g>
+    <ellipse cx="1410" cy="440" rx="30" ry="5" class="sk--dash"><animate attributeName="rx" values="30;22;30" dur="2.6s" repeatCount="indefinite"/></ellipse>
   </g>
 
-  <!-- 5 · Aqua Nest: an aquarium with fish, bubbles, plants and a sensor probe to its controller. -->
-  <g class="sk" style="--d:0.65; --c:#6fd3ff">
-    <path d="M1300 372 Q1326 364 1352 372 T1404 372 T1456 372 T1508 372 V465 H1300 Z" class="f" style="--f:#1e78c2; --fo:0.4"/>
-    <rect x="1300" y="345" width="210" height="120" rx="4"/>
-    <path d="M1294 345 H1516"/>
-    <path d="M1300 372 Q1326 364 1352 372 T1404 372 T1456 372 T1508 372"/>
-    <path d="M1360 415 Q1385 398 1410 415 Q1385 432 1360 415 Z M1360 415 L1346 404 V426 Z" class="f" style="--f:#f49b2d"/>
-    <path d="M1430 445 Q1446 435 1462 445 Q1446 455 1430 445 Z M1430 445 L1421 438 V452 Z" class="f" style="--f:#ffd36b"/>
-    <circle cx="1398" cy="412" r="2"/>
-    <circle cx="1424" cy="396" r="4"/><circle cx="1430" cy="384" r="3"/><circle cx="1434" cy="375" r="2"/>
-    <path d="M1320 465 Q1312 440 1324 418 M1334 465 Q1344 446 1336 428 M1327 465 Q1326 450 1330 438" style="stroke:#5fd38a"/>
-    <path d="M1488 345 V432 M1484 432 H1492 V446 H1484 Z M1488 345 V324"/>
-    <rect x="1471" y="302" width="34" height="22" rx="3" class="f" style="--f:#2a3340"/>
+  <!-- Signal mast broadcasting rings. -->
+  <g class="sk" style="--d:0.7">
+    <path d="M1306 600 L1330 500 L1354 600 M1312 575 H1348 M1318 550 H1342 M1324 525 H1336 M1312 575 L1342 550 M1318 550 L1336 525"/>
+    <circle cx="1330" cy="496" r="4"/>
+    <circle cx="1330" cy="496" r="6"><animate attributeName="r" values="6;70" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="2.4s" repeatCount="indefinite"/></circle>
+    <circle cx="1330" cy="496" r="6"><animate attributeName="r" values="6;70" dur="2.4s" begin="1.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="2.4s" begin="1.2s" repeatCount="indefinite"/></circle>
   </g>
 
-  <!-- 2 · Robotics: an arm with three joints and a gripper, lower left. -->
-  <g class="sk" style="--d:0.6; --c:#f49b2d">
-    <ellipse cx="200" cy="800" rx="90" ry="22" class="f" style="--f:#3a4350"/><ellipse cx="200" cy="770" rx="90" ry="22" class="f" style="--f:#4a5565"/>
-    <path d="M110 800 V770 M290 800 V770"/>
-    <circle cx="200" cy="740" r="26" class="f" style="--f:#f49b2d"/>
-    <path d="M211.8 747.6 L301.8 607.6 L278.2 592.4 L188.2 732.4 Z" class="f" style="--f:#d9d4ca; --fo:0.75"/>
-    <circle cx="290" cy="600" r="20" class="f" style="--f:#f49b2d"/><circle cx="290" cy="600" r="6"/>
-    <path d="M295.5 591.7 L175.5 511.7 L164.5 528.3 L284.5 608.3 Z" class="f" style="--f:#d9d4ca; --fo:0.75"/>
-    <circle cx="170" cy="520" r="12" class="f" style="--f:#f49b2d"/>
-    <path d="M170 520 L140 505 L128 520 M170 520 L150 540 L136 532"/>
-    <path d="M40 640 A200 200 0 0 1 380 650" class="sk--dash"/>
+  <!-- Meshing gears, lower left (12 and 8 teeth, so 12s and 8s per turn). -->
+  <g class="sk" style="--d:0.6">
+    <g>
+      <path d="M259.0 658.9 L263.4 664.8 L276.3 662.9 L281.0 673.0 L271.3 681.7 L273.0 688.9 L273.9 696.2 L286.0 701.1 L285.0 712.2 L272.3 714.8 L270.1 721.9 L267.2 728.7 L275.3 738.9 L268.9 748.0 L256.5 744.0 L251.1 749.0 L245.2 753.4 L247.1 766.3 L237.0 771.0 L228.3 761.3 L221.1 763.0 L213.8 763.9 L208.9 776.0 L197.8 775.0 L195.2 762.3 L188.1 760.1 L181.3 757.2 L171.1 765.3 L162.0 758.9 L166.0 746.5 L161.0 741.1 L156.6 735.2 L143.7 737.1 L139.0 727.0 L148.7 718.3 L147.0 711.1 L146.1 703.8 L134.0 698.9 L135.0 687.8 L147.7 685.2 L149.9 678.1 L152.8 671.3 L144.7 661.1 L151.1 652.0 L163.5 656.0 L168.9 651.0 L174.8 646.6 L172.9 633.7 L183.0 629.0 L191.7 638.7 L198.9 637.0 L206.2 636.1 L211.1 624.0 L222.2 625.0 L224.8 637.7 L231.9 639.9 L238.7 642.8 L248.9 634.7 L258.0 641.1 L254.0 653.5 Z"/>
+      <circle cx="210" cy="700" r="16"/><circle cx="210" cy="700" r="44" class="sk--faint"/>
+      <path d="M210 684 V656 M210 716 V744 M194 700 H166 M226 700 H254"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 210 700" to="360 210 700" dur="12s" repeatCount="indefinite"/>
+    </g>
+    <g>
+      <path d="M280.5 661.4 L274.5 657.6 L263.5 662.6 L256.1 653.9 L263.0 643.9 L260.3 637.3 L258.8 630.4 L247.4 626.2 L248.4 614.8 L260.3 612.6 L263.0 606.1 L266.8 600.1 L261.8 589.1 L270.5 581.7 L280.5 588.6 L287.1 585.9 L294.0 584.4 L298.2 573.0 L309.6 574.0 L311.8 585.9 L318.3 588.6 L324.3 592.4 L335.3 587.4 L342.7 596.1 L335.8 606.1 L338.5 612.7 L340.0 619.6 L351.4 623.8 L350.4 635.2 L338.5 637.4 L335.8 643.9 L332.0 649.9 L337.0 660.9 L328.3 668.3 L318.3 661.4 L311.7 664.1 L304.8 665.6 L300.6 677.0 L289.2 676.0 L287.0 664.1 Z"/>
+      <circle cx="299.4" cy="625" r="10"/><path d="M299.4 615 V600 M299.4 635 V650"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 299.4 625" to="-360 299.4 625" dur="8s" repeatCount="indefinite"/>
+    </g>
   </g>
 
-  <!-- 3 · IoT: a circuit board with a chip, traces, vias and an antenna, lower right. -->
-  <g class="sk" style="--d:0.75; --c:#e0b25a">
-    <rect x="1270" y="600" width="260" height="220" rx="8" class="f" style="--f:#1f6a40; --fo:0.7"/>
-    <circle cx="1284" cy="614" r="5"/><circle cx="1516" cy="614" r="5"/><circle cx="1284" cy="806" r="5"/><circle cx="1516" cy="806" r="5"/>
-    <rect x="1360" y="660" width="80" height="80" rx="3" class="f" style="--f:#111317; --fo:1"/>
-    <path d="M1368 660 V652 M1381 660 V652 M1394 660 V652 M1407 660 V652 M1420 660 V652 M1433 660 V652 M1368 748 V740 M1381 748 V740 M1394 748 V740 M1407 748 V740 M1420 748 V740 M1433 748 V740 M1352 668 H1360 M1352 681 H1360 M1352 694 H1360 M1352 707 H1360 M1352 720 H1360 M1352 733 H1360 M1440 668 H1448 M1440 681 H1448 M1440 694 H1448 M1440 707 H1448 M1440 720 H1448 M1440 733 H1448"/>
-    <path d="M1381 652 V625 L1401 605 H1470 M1448 694 H1480 L1500 674 V632 M1448 720 H1490 L1510 740 V788 M1394 748 V780 L1374 800 H1302 M1352 707 H1310 L1295 692 V642"/>
-    <circle cx="1474" cy="605" r="4" class="f" style="--f:#e0b25a"/><circle cx="1500" cy="628" r="4" class="f" style="--f:#e0b25a"/><circle cx="1510" cy="792" r="4" class="f" style="--f:#e0b25a"/><circle cx="1298" cy="800" r="4" class="f" style="--f:#e0b25a"/><circle cx="1295" cy="638" r="4" class="f" style="--f:#e0b25a"/>
-    <path d="M1290 832 H1310 V820 H1322 V832 H1334 V820 H1346 V832 H1358 V820 H1370 V832" class="sk--faint"/>
+  <!-- Cooling fan spinning in its frame. -->
+  <g class="sk" style="--d:0.75">
+    <rect x="1280" y="670" width="100" height="100" rx="8"/>
+    <circle cx="1330" cy="720" r="44"/>
+    <circle cx="1291" cy="681" r="4"/><circle cx="1369" cy="681" r="4"/><circle cx="1291" cy="759" r="4"/><circle cx="1369" cy="759" r="4"/>
+    <circle cx="1330" cy="720" r="12"/>
+    <g>
+      <path d="M1342.0 720.0 Q1359.7 724.2 1363.9 741.2 Q1349.9 736.7 1338.0 728.9 M1333.7 731.4 Q1335.2 749.5 1320.3 758.8 Q1320.3 744.1 1324.0 730.4 M1320.3 727.1 Q1303.5 734.1 1290.1 722.8 Q1304.1 718.2 1318.3 717.5 M1320.3 712.9 Q1308.4 699.2 1315.0 682.9 Q1323.7 694.8 1328.7 708.1 M1333.7 708.6 Q1343.2 693.0 1360.6 694.3 Q1352.0 706.2 1341.0 715.1"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 1330 720" to="360 1330 720" dur="1.2s" repeatCount="indefinite"/>
+    </g>
   </g>
 
-  <!-- 4 · Sanketa: two keypad units with LCDs, signalling each other. -->
-  <g class="sk" style="--d:0.8; --c:#4fd1c5">
-    <rect x="1290" y="495" width="56" height="70" rx="6" class="f" style="--f:#2a3340"/><rect x="1296" y="502" width="44" height="18" rx="2" class="f" style="--f:#4fd1c5"/>
-    <circle cx="1304" cy="545" r="5" class="f" style="--f:#f49b2d"/><circle cx="1318" cy="545" r="5" class="f" style="--f:#f49b2d"/><circle cx="1332" cy="545" r="5" class="f" style="--f:#ff8a7a"/>
-    <rect x="1430" y="495" width="56" height="70" rx="6" class="f" style="--f:#2a3340"/><rect x="1436" y="502" width="44" height="18" rx="2" class="f" style="--f:#4fd1c5"/>
-    <circle cx="1444" cy="545" r="5" class="f" style="--f:#f49b2d"/><circle cx="1458" cy="545" r="5" class="f" style="--f:#f49b2d"/><circle cx="1472" cy="545" r="5" class="f" style="--f:#ff8a7a"/>
-    <path d="M1358 516 Q1366 530 1358 544 M1368 508 Q1380 530 1368 552 M1418 516 Q1410 530 1418 544 M1408 508 Q1396 530 1408 552"/>
-    <path d="M1302 511 H1328 M1442 511 H1462" class="sk--faint"/>
-    <path d="M1384 530 H1392" class="sk--dash"/>
+  <!-- Server rack with blinking status lights, lower right. -->
+  <g class="sk" style="--d:0.8">
+    <rect x="1410" y="600" width="110" height="210" rx="4"/>
+    <path d="M1418 810 V818 M1512 810 V818"/>
+    <rect x="1418" y="610" width="94" height="32" rx="2"/><rect x="1418" y="650" width="94" height="32" rx="2"/><rect x="1418" y="690" width="94" height="32" rx="2"/><rect x="1418" y="730" width="94" height="32" rx="2"/><rect x="1418" y="770" width="94" height="32" rx="2"/>
+    <path d="M1462 621 H1502 M1462 631 H1502 M1462 661 H1502 M1462 671 H1502 M1462 701 H1502 M1462 711 H1502 M1462 741 H1502 M1462 751 H1502 M1462 781 H1502 M1462 791 H1502" class="sk--faint"/>
+    <circle cx="1430" cy="626" r="2.5" style="stroke:#4cff9a"><animate attributeName="opacity" values="1;0.15;1" dur="1.1s" repeatCount="indefinite"/></circle>
+    <circle cx="1441" cy="626" r="2.5" style="stroke:#f49b2d"><animate attributeName="opacity" values="0.15;1;0.15" dur="0.7s" repeatCount="indefinite"/></circle>
+    <circle cx="1430" cy="666" r="2.5" style="stroke:#4cff9a"><animate attributeName="opacity" values="1;0.15;1" dur="1.7s" repeatCount="indefinite"/></circle>
+    <circle cx="1441" cy="666" r="2.5" style="stroke:#4cff9a"><animate attributeName="opacity" values="0.15;1;0.15" dur="0.9s" repeatCount="indefinite"/></circle>
+    <circle cx="1430" cy="706" r="2.5" style="stroke:#4cff9a"><animate attributeName="opacity" values="1;0.15;1" dur="1.3s" repeatCount="indefinite"/></circle>
+    <circle cx="1441" cy="706" r="2.5" style="stroke:#f49b2d"><animate attributeName="opacity" values="0.15;1;0.15" dur="2.1s" repeatCount="indefinite"/></circle>
+    <circle cx="1430" cy="746" r="2.5" style="stroke:#4cff9a"><animate attributeName="opacity" values="1;0.15;1" dur="0.8s" repeatCount="indefinite"/></circle>
+    <circle cx="1441" cy="746" r="2.5" style="stroke:#4cff9a"><animate attributeName="opacity" values="0.15;1;0.15" dur="1.5s" repeatCount="indefinite"/></circle>
+    <circle cx="1430" cy="786" r="2.5" style="stroke:#4cff9a"><animate attributeName="opacity" values="1;0.15;1" dur="1.9s" repeatCount="indefinite"/></circle>
+    <circle cx="1441" cy="786" r="2.5" style="stroke:#4cff9a"><animate attributeName="opacity" values="0.15;1;0.15" dur="1.2s" repeatCount="indefinite"/></circle>
   </g>
 
-  <!-- Drafting marks: a dimension line, a crosshair and a compass ring round the logo. -->
+  <!-- Drafting marks: a dimension line, a crosshair and a marching compass ring round the logo. -->
   <g class="sk sk--faint" style="--d:0.9">
     <path d="M420 300 H1180 M420 292 V308 M1180 292 V308 M560 300 V306 M700 300 V306 M840 300 V306 M980 300 V306 M1120 300 V306"/>
     <circle cx="80" cy="560" r="16"/><path d="M56 560 H104 M80 536 V584"/>
-    <ellipse cx="800" cy="460" rx="470" ry="190" class="sk--dash"/>
+    <ellipse cx="800" cy="460" rx="470" ry="190" class="sk--dash"><animate attributeName="stroke-dashoffset" from="0" to="-28" dur="3s" repeatCount="indefinite"/></ellipse>
   </g>
 
 </svg>

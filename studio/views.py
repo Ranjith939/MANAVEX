@@ -107,7 +107,9 @@ def _render_landing(request, form=None, status=200):
             "scene_data": {
                 "projects": [
                     {
-                        **{k: p[k] for k in ("slug", "name", "tagline", "category", "accent", "visual", "flow", "technologies")},
+                        **{k: p[k] for k in ("slug", "name", "tagline", "category", "accent", "visual", "flow", "technologies", "metrics", "context")},
+                        # The project's own public site, if any (the studio panel links it).
+                        "url": p.get("tour", {}).get("url") or p.get("link", ""),
                         "screen": static(p["tour"]["screen"]) if "tour" in p else "",
                         "video": static(p["tour"]["video"]) if "video" in p.get("tour", {}) else "",
                     }
@@ -115,7 +117,8 @@ def _render_landing(request, form=None, status=200):
                 ],
                 "team": [
                     {
-                        **{k: m[k] for k in ("slug", "name", "role", "headline", "accent", "visual", "flow", "specialties")},
+                        **{k: m[k] for k in ("slug", "name", "role", "headline", "summary", "accent", "visual", "flow", "specialties")},
+                        "artefact": m.get("artefact"),
                         "photo": static(m["photo"]) if m.get("photo") else "",
                         "screen": static(m["screen"]) if m.get("screen") else "",
                         "screen2": static(m["screen2"]) if m.get("screen2") else "",
@@ -125,7 +128,13 @@ def _render_landing(request, form=None, status=200):
                 # The roadmap board lists every project, NEST included.
                 "board": [{k: p[k] for k in ("name", "category", "accent")} for p in content.PROJECTS],
                 # What Jaswant's MacBook shows (Neural IK Studio).
-                "laptop": static("studio/img/jaswant-laptop.webp"),
+                "laptop": static("studio/img/jaswant-laptop-desktop.webp"),
+                # The mural on the project wall behind the monitors.
+                "wallArt": static("studio/img/wall-art.webp"),
+                # What the studio's Explore panels and guided tour say about the company.
+                "company": {k: content.COMPANY[k] for k in ("name", "about", "positioning")},
+                "capabilities": content.CAPABILITIES,
+                "services": [s["name"] for s in content.SERVICES],
             },
         },
         status=status,

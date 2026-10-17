@@ -20,6 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@300..700&family=JetBrains+Mono:wght@400..700&display=swap">
+<link rel="stylesheet" href="{% static 'studio/vendor/lenis/lenis.css' %}">
 <link rel="stylesheet" href="{% static 'studio/css/studio.css' %}">
 <script>
   // Decide before first paint whether this visit gets the 3D studio. Without
@@ -43,6 +44,11 @@
     "three/addons/loaders/GLTFLoader.js": "{% static 'studio/vendor/three/addons/loaders/GLTFLoader.js' %}",
     "three/addons/libs/meshopt_decoder.module.js": "{% static 'studio/vendor/three/addons/libs/meshopt_decoder.module.js' %}",
     "three/addons/environments/RoomEnvironment.js": "{% static 'studio/vendor/three/addons/environments/RoomEnvironment.js' %}",
+    "three/addons/loaders/SVGLoader.js": "{% static 'studio/vendor/three/addons/loaders/SVGLoader.js' %}",
+    "three/addons/utils/BufferGeometryUtils.js": "{% static 'studio/vendor/three/addons/utils/BufferGeometryUtils.js' %}",
+    "studio/artefacts": "{% static 'studio/js/artefacts.js' %}",
+    "studio/explore": "{% static 'studio/js/explore.js' %}",
+    "lenis": "{% static 'studio/vendor/lenis/lenis.mjs' %}",
     "studio/screens": "{% static 'studio/js/screens.js' %}",
     "studio/scene": "{% static 'studio/js/scene.js' %}",
     "studio/chat": "{% static 'studio/js/chat.js' %}",
@@ -83,6 +89,10 @@
       <li><a href="#contact">Contact</a></li>
     </ul>
   </nav>
+  <!-- 3D only (studio.css): step into the studio from anywhere on the page (explore.js). -->
+  <div class="modes">
+    <button class="modes__btn" type="button" data-studio>Explore the studio</button>
+  </div>
   <a class="btn btn--primary btn--sm" href="#contact">Start a project</a>
 </header>
 
@@ -104,8 +114,12 @@
   <section id="enter" class="hero" aria-labelledby="hero-title">
     <span class="cam" data-cam="hero" aria-hidden="true"></span>
     <div class="hero__lead">
-      <h1 id="hero-title" class="hero__brand"><span class="sr-only">{{ company.name }}</span>{% include "studio/_wordmark.html" with uid="hero" %}</h1>
+      <h1 id="hero-title" class="sr-only">{{ company.name }}</h1>
       <p class="hero__line">{{ company.positioning }}</p>
+      <div class="hero__modes">
+        <button class="btn btn--primary" type="button" data-studio>Explore the studio</button>
+        <p class="hero__hint">or keep scrolling to walk through it</p>
+      </div>
     </div>
     <span class="cam" data-cam="wall" aria-hidden="true"></span>
   </section>
@@ -223,27 +237,53 @@
     {% for m in team %}
     <article id="team-{{ m.slug }}" class="member" style="--accent: {{ m.accent }}" aria-labelledby="team-{{ m.slug }}-name">
       <span class="cam" data-cam="desk:{{ forloop.counter0 }}" aria-hidden="true"></span>
+      {% with n=forloop.counter|stringformat:"02d" %}
       <div class="member__card">
         <button class="member__close" type="button" aria-label="Close {{ m.name }}'s card"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M1.5 1.5l9 9m0-9-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-        <p class="kicker">Workstation {{ forloop.counter|stringformat:"02d" }}</p>
-        <h3 id="team-{{ m.slug }}-name">{{ m.name }}</h3>
-        <p class="member__role">{{ m.role }}</p>
-        <p class="member__headline">{{ m.headline }}</p>
-        <canvas class="fallback-screen" data-visual="{{ m.visual }}" data-accent="{{ m.accent }}" width="640" height="360" role="img" aria-label="{{ m.name }}'s workstation monitor"></canvas>
-        <p>{{ m.summary }}</p>
-        <ol class="flow flow--sm">{% for step in m.flow %}<li>{{ step }}</li>{% endfor %}</ol>
-        <details>
-          <summary>Responsibilities</summary>
-          <ul class="outcomes">{% for r in m.responsibilities %}<li>{{ r }}</li>{% endfor %}</ul>
-        </details>
-        <ul class="chips">{% for s in m.specialties %}<li>{{ s }}</li>{% endfor %}</ul>
-        <p class="member__desk"><span aria-hidden="true">◇</span> On the desk: {{ m.desk }}</p>
-        {% if m.links.github or m.links.linkedin or m.links.portfolio %}<ul class="links">
-          {% if m.links.github %}<li><a href="{{ m.links.github }}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
-          {% if m.links.linkedin %}<li><a href="{{ m.links.linkedin }}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 1.15C0 .52.53 0 1.18 0h13.64C15.47 0 16 .52 16 1.15v13.7c0 .63-.53 1.15-1.18 1.15H1.18C.53 16 0 15.48 0 14.85V1.15Zm4.94 12.24V6.17H2.54v7.22h2.4Zm-1.2-8.2c.84 0 1.36-.56 1.36-1.25-.02-.71-.52-1.25-1.34-1.25-.82 0-1.36.54-1.36 1.25 0 .7.52 1.25 1.33 1.25h.01Zm4.91 8.2V9.36c0-.22.02-.43.08-.59.18-.43.57-.88 1.23-.88.87 0 1.21.66 1.21 1.63v3.87h2.4V9.25c0-2.22-1.18-3.25-2.76-3.25-1.27 0-1.84.7-2.16 1.19v.02h-.02l.02-.02V6.17h-2.4c.03.68 0 7.22 0 7.22h2.4Z"/></svg>LinkedIn<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
-          {% if m.links.portfolio %}<li><a href="{{ m.links.portfolio }}" target="_blank" rel="noopener noreferrer">Portfolio<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
-        </ul>{% endif %}
+        <div class="hud__top" aria-hidden="true"><span class="hud__stripe"></span><span class="hud__uplink">Uplink: secure<br>0x{{ n }}: workstation {{ n }}</span></div>
+        <div class="hud">
+          <figure class="hud__portrait">
+            {% if m.photo %}<img src="{% static m.photo %}" alt="{{ m.name }}" loading="lazy" decoding="async">{% else %}<span class="hud__mono" aria-hidden="true">{{ m.name|slice:":1" }}</span>{% endif %}
+            <figcaption>Device ID: WS-{{ n }}</figcaption>
+          </figure>
+          <p class="hud__spine" aria-hidden="true"><span>{{ m.name }}</span></p>
+          <div class="hud__term">
+            <p class="hud__bar" aria-hidden="true"><span>⚠ ⚠ ⚠</span><i></i><b>◎ ⊠</b></p>
+            <dl>
+              <dt>$ <em>whoami</em></dt><dd><h3 id="team-{{ m.slug }}-name">{{ m.name }}</h3></dd>
+              <dt>$ <em>cat</em> ~/role</dt><dd class="member__role">{{ m.role }}</dd>
+              <dt>$ <em>echo</em> $focus</dt><dd class="member__headline">{{ m.headline }}</dd>
+              <dt>$ <em>cat</em> readme.txt</dt><dd>{{ m.summary }}</dd>
+              <dt>$ ./pipeline --run</dt><dd><ol class="flow flow--sm">{% for step in m.flow %}<li>{{ step }}</li>{% endfor %}</ol></dd>
+              <dt>$ <em>ls</em> ~/responsibilities</dt><dd><ul class="outcomes">{% for r in m.responsibilities %}<li>{{ r }}</li>{% endfor %}</ul></dd>
+            </dl>
+          </div>
+          <p class="hud__exit" aria-hidden="true">&gt;&gt; status: online<br>// core identity <em>loaded</em></p>
+          <div class="hud__log">
+            <p aria-hidden="true">[ mount ] <em>workstation {{ n }}</em> → /team/{{ m.slug }}<br>[ load ] {{ m.specialties|length }} nodes <em>ok</em>{% if m.artefact %}<br>[ desk ] artefact <em>{{ m.artefact.name }}</em>{% endif %}</p>
+            <span class="hud__bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            <ul class="chips">{% for s in m.specialties %}<li>{{ s }}</li>{% endfor %}</ul>
+          </div>
+          <div class="hud__identity">
+            <p class="hud__title">Identity</p>
+            <p>Status: <em>active</em><br>Desk: <em>WS-{{ n }}</em></p>
+            <div class="hud__btns">
+              {% if m.links.github or m.links.linkedin or m.links.portfolio %}<ul class="links">
+                {% if m.links.github %}<li><a href="{{ m.links.github }}" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
+                {% if m.links.linkedin %}<li><a href="{{ m.links.linkedin }}" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
+                {% if m.links.portfolio %}<li><a href="{{ m.links.portfolio }}" target="_blank" rel="noopener noreferrer">Portfolio<span class="sr-only"> — {{ m.name }} (opens in a new tab)</span></a></li>{% endif %}
+              </ul>{% endif %}
+              <button class="member__close hud__shut" type="button" aria-label="Close {{ m.name }}'s card">[Close]</button>
+            </div>
+          </div>
+          <div class="hud__view">
+            <div class="hud__tunnel" aria-hidden="true"><canvas class="fallback-screen" data-visual="{{ m.visual }}" data-accent="{{ m.accent }}" width="640" height="360"></canvas></div>
+            <p class="member__desk"><span>[on the desk]</span> {{ m.desk }}{% if m.artefact %} {{ m.artefact.name }} — {{ m.artefact.about }}{% endif %}</p>
+          </div>
+        </div>
+        <p class="hud__foot" aria-hidden="true"><span class="hud__stripe"></span><i></i>0x{{ n }}{{ m.accent|slice:"1:"|upper }}<i></i>system <em>{{ n }}</em></p>
       </div>
+      {% endwith %}
       <span class="cam" data-cam="desk:{{ forloop.counter0 }}" aria-hidden="true"></span>
       <div class="travel travel--short" aria-hidden="true"></div>
     </article>
@@ -403,9 +443,49 @@
   </div>
   <div class="foot__bar">
     <p>© {% now "Y" %} {{ company.legal_name }}</p>
+    {# Required by the model's CC BY 4.0 license: tools/headphones-model/CREDITS.md #}
+    <p class="foot__credit">3D model “<a href="https://sketchfab.com/3d-models/headphones-2f54d1c5d3c943bfadc72ab656587c90" target="_blank" rel="noopener">Headphones</a>” by <a href="https://sketchfab.com/QuickDriftVR" target="_blank" rel="noopener">QuickDriftVR</a>, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><span class="sr-only"> (links open in a new tab)</span></p>
     <p><a href="#enter">Back to the entrance ↑</a></p>
   </div>
 </footer>
+
+<!-- The studio's Explore layer (explore.js; 3D only). Hidden until Explore
+     starts; every object in the room has a button here too. -->
+<div class="studio-ui" hidden>
+  <div class="modebar" role="toolbar" aria-label="Studio controls">
+    <p class="modebar__label"><span class="led" aria-hidden="true"></span>Exploring · select any screen, desk or object</p>
+    <button class="btn btn--primary btn--sm" type="button" data-studio-exit>Back to the page</button>
+  </div>
+
+  <aside class="focus" aria-labelledby="focus-title" hidden>
+    <button class="focus__close" type="button" data-focus-close aria-label="Close and return to the studio view"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="M1.5 1.5l9 9m0-9-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <div class="focus__body" aria-live="polite">
+      <p class="kicker focus__kicker"></p>
+      <h2 id="focus-title" class="focus__title" tabindex="-1"></h2>
+      <p class="focus__sub"></p>
+      <p class="focus__text"></p>
+      <ul class="chips focus__details"></ul>
+      <p class="focus__note"></p>
+      <div class="focus__actions"></div>
+    </div>
+  </aside>
+
+  <nav class="hotspots" aria-label="Objects in the studio">
+    <p class="kicker">Project wall</p>
+    <ul>{% for p in projects %}<li><button type="button" data-target="screen:{{ forloop.counter0 }}" aria-pressed="false" style="--accent: {{ p.accent }}"><span class="hotspots__n">{{ forloop.counter|stringformat:"02d" }}</span>{{ p.name }}</button></li>{% endfor %}</ul>
+    <p class="kicker">Workstations</p>
+    <ul>{% for m in team %}<li><button type="button" data-target="desk:{{ forloop.counter0 }}" aria-pressed="false" style="--accent: {{ m.accent }}"><span class="hotspots__n">{{ forloop.counter|stringformat:"02d" }}</span>{{ m.name }}</button></li>{% endfor %}</ul>
+    <p class="kicker">On the desks</p>
+    <ul>{% for m in team %}{% if m.artefact %}<li><button type="button" data-target="art:{{ forloop.counter0 }}" aria-pressed="false" style="--accent: {{ m.accent }}"><span class="hotspots__n" aria-hidden="true">◆</span>{{ m.artefact.name }}</button></li>{% endif %}{% endfor %}</ul>
+    <p class="kicker">Around the studio</p>
+    <ul>
+      <li><button type="button" data-target="identity" aria-pressed="false"><span class="hotspots__n" aria-hidden="true">M</span>Identity wall</button></li>
+      <li><button type="button" data-target="board" aria-pressed="false"><span class="hotspots__n" aria-hidden="true">▤</span>Project board</button></li>
+      <li><button type="button" data-target="ai" aria-pressed="false"><span class="hotspots__n" aria-hidden="true">AI</span>AI terminal</button></li>
+      <li><button type="button" data-target="exit" aria-pressed="false"><span class="hotspots__n" aria-hidden="true">→</span>Exit · Contact</button></li>
+    </ul>
+  </nav>
+</div>
 
 <!-- The AI guide, as an in-world device: a desk terminal, not a chat bubble. -->
 <button class="device" type="button" data-open-ai aria-haspopup="dialog" aria-controls="ai-dialog">

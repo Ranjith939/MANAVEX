@@ -454,6 +454,44 @@ const DESK = {
 // ---------------------------------------------------------- smaller screens
 const OTHER = {
   // Charith's portrait screen: evaluation metrics.
+  // Sumant's second curved monitor: a wireless scan (sweep over nearby access
+  // points) beside a scrolling access log. Illustrative, not real data.
+  sumant2(c, W, H, t, a) {
+    backdrop(c, W, H, a);
+    topbar(c, W, H, a, 'Wireless & access', 'audit');
+    const s = H / 576;
+    const cx = W * 0.27, cy = H * 0.58, R = H * 0.34;
+    c.strokeStyle = rgba(a, 0.25); c.lineWidth = 1.5 * s;
+    for (let k = 1; k <= 4; k++) { c.beginPath(); c.arc(cx, cy, (R * k) / 4, 0, TAU); c.stroke(); }
+    c.beginPath(); c.moveTo(cx - R, cy); c.lineTo(cx + R, cy); c.moveTo(cx, cy - R); c.lineTo(cx, cy + R); c.stroke();
+    const sweep = (t * 1.2) % TAU;
+    const g = c.createConicGradient ? c.createConicGradient(sweep - 0.9, cx, cy) : null;
+    if (g) {
+      g.addColorStop(0, rgba(a, 0)); g.addColorStop(0.14, rgba(a, 0.35)); g.addColorStop(0.15, rgba(a, 0));
+      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
+    }
+    [[0.4, 0.5], [1.7, 0.8], [2.6, 0.35], [3.9, 0.65], [5.1, 0.9], [5.8, 0.55]].forEach(([ang, d], i) => {
+      const lit = Math.max(0, 1 - (((sweep - ang) % TAU) + TAU) % TAU / 2.5);
+      c.fillStyle = i === 3 ? '#ff8a7a' : a;
+      c.globalAlpha = 0.35 + 0.65 * lit;
+      c.beginPath(); c.arc(cx + Math.cos(ang) * R * d, cy + Math.sin(ang) * R * d, 6 * s, 0, TAU); c.fill();
+      c.globalAlpha = 1;
+    });
+    const lines = [['22/tcp', 'ssh', 'ALLOW'], ['443/tcp', 'https', 'ALLOW'], ['23/tcp', 'telnet', 'BLOCK'], ['53/udp', 'dns', 'ALLOW'],
+      ['3389/tcp', 'rdp', 'BLOCK'], ['8443/tcp', 'admin', 'ALLOW'], ['445/tcp', 'smb', 'BLOCK'], ['123/udp', 'ntp', 'ALLOW']];
+    const x = W * 0.56, rowH = 46 * s, off = Math.floor(t * 1.5);
+    for (let i = 0; i < 9; i++) {
+      const [port, svc, verdict] = lines[(i + off) % lines.length];
+      const y = (96 + i * 50) * s;
+      roundRect(c, x, y, W * 0.4, rowH, 6 * s);
+      c.fillStyle = 'rgba(255,255,255,0.035)'; c.fill();
+      label(c, port, x + 14 * s, y + 29 * s, 14 * s, 'rgba(233,229,220,0.8)');
+      label(c, svc.toUpperCase(), x + W * 0.13, y + 29 * s, 14 * s, 'rgba(233,229,220,0.55)');
+      c.textAlign = 'right';
+      label(c, verdict, x + W * 0.4 - 14 * s, y + 29 * s, 14 * s, verdict === 'BLOCK' ? '#ff8a7a' : a);
+      c.textAlign = 'left';
+    }
+  },
   charith2(c, W, H, t, a) {
     c.fillStyle = BG; c.fillRect(0, 0, W, H);
     const s = W / 256;
@@ -466,20 +504,6 @@ const OTHER = {
     });
   },
   // Vignesh's tablet: a typing indicator.
-  vignesh2(c, W, H, t, a) {
-    c.fillStyle = '#0d1116'; c.fillRect(0, 0, W, H);
-    const s = W / 256;
-    label(c, 'CHAT', 18 * s, 34 * s, 13 * s, a);
-    for (let i = 0; i < 4; i++) {
-      roundRect(c, (i % 2 ? 70 : 18) * s, (60 + i * 64) * s, 168 * s, 44 * s, 12 * s);
-      c.fillStyle = i % 2 ? '#e9e5dc' : '#1b222a'; c.fill();
-    }
-    for (let i = 0; i < 3; i++) {
-      c.fillStyle = a; c.globalAlpha = 0.3 + 0.7 * Math.max(0, Math.sin(t * 5 - i));
-      c.beginPath(); c.arc((36 + i * 18) * s, 330 * s, 6 * s, 0, TAU); c.fill();
-    }
-    c.globalAlpha = 1;
-  },
   ai(c, W, H, t, a) {
     c.fillStyle = BG; c.fillRect(0, 0, W, H);
     const s = W / 1024;
@@ -614,21 +638,78 @@ const OTHER = {
     c.shadowBlur = 0; c.globalAlpha = 1;
     c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   },
-  // A member's visiting card, standing on their desk (scene.js): clicking it opens
-  // their full card. Paper-white so it reads in the dark room.
-  vcard(c, W, H, t, a, data) {
-    const s = W / 600, ink = '#16181b', x = 48 * s, w = W - 92 * s;
-    c.fillStyle = '#f3f0e9'; c.fillRect(0, 0, W, H);
-    c.fillStyle = a; c.fillRect(0, 0, 16 * s, H);
-    label(c, 'MANAVEX', x, 66 * s, 24 * s, ink, MONO, 700);
-    const name = data.name || '';
-    label(c, name, x, 186 * s, fit(c, name, 64 * s, w, FONT, 700), ink, FONT, 700);
-    const sub = (data.headline || data.role || '').toUpperCase();
-    label(c, sub, x, 236 * s, fit(c, sub, 20 * s, w, MONO, 500), 'rgba(22,24,27,0.72)', MONO, 500);
-    c.fillStyle = a; c.fillRect(x, 268 * s, 72 * s, 5 * s);
-    c.textAlign = 'right';
-    label(c, 'TAP TO OPEN →', W - 40 * s, H - 34 * s, 18 * s, 'rgba(22,24,27,0.55)', MONO, 600);
-    c.textAlign = 'left';
+  // Sumant's laptop wallpaper: flowing bands of paint, lavender and violet sweeping
+  // into pink and orange. Drawn once, then blitted.
+  wallpaper(c, W, H, t, a, data) {
+    if (!data.still) {
+      const s = (data.still = Object.assign(document.createElement('canvas'), { width: W, height: H }));
+      const g = s.getContext('2d');
+      const bg = g.createLinearGradient(0, H, W, 0);
+      bg.addColorStop(0, '#3b2a8a'); bg.addColorStop(0.5, '#7b4fd0'); bg.addColorStop(1, '#f08a5d');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      // Ribbons sweeping up from bottom-left, back to front, each its own gradient
+      // with a pale crest along its top edge.
+      const cols = [['#4b3bb8', '#8f7ff0'], ['#9d8cf0', '#d9ccff'], ['#7a3fc0', '#c36ad6'], ['#ff6f9f', '#ffb3c6'],
+        ['#c9b8ff', '#8fa4ff'], ['#ff8a4c', '#ffc27a'], ['#b05ad0', '#ff7aa8'], ['#ffa65a', '#ffd9a0'], ['#6a6ae0', '#b8b0ff']];
+      const N = cols.length;
+      cols.forEach(([c0, c1], i) => {
+        const off = -0.75 + (1.5 * i) / (N - 1), th = 0.1 + 0.06 * ((i * 7) % 3);
+        const yc = (u, k) => H * (1.05 - 0.95 * u - off + 0.07 * Math.sin(u * 5.5 + i * 1.3) + k * th);
+        const grad = g.createLinearGradient(0, H, W, 0);
+        grad.addColorStop(0, c0); grad.addColorStop(1, c1);
+        g.fillStyle = grad;
+        g.globalAlpha = 0.9;
+        g.beginPath();
+        for (let x = 0; x <= W; x += W / 60) g.lineTo(x, yc(x / W, -0.5));
+        for (let x = W; x >= 0; x -= W / 60) g.lineTo(x, yc(x / W, 0.5));
+        g.closePath();
+        g.fill();
+        g.globalAlpha = 0.5;
+        g.strokeStyle = '#fff4f8';
+        g.lineWidth = 2 * (W / 768);
+        g.beginPath();
+        for (let x = 0; x <= W; x += W / 60) g.lineTo(x, yc(x / W, -0.5));
+        g.stroke();
+      });
+      g.globalAlpha = 1;
+    }
+    c.drawImage(data.still, 0, 0);
+  },
+  // Charith's laptop wallpaper: a bloom of layered petals in a full spectrum,
+  // swirling out from low left of centre on a pale sky. Drawn once, then blitted.
+  bloom(c, W, H, t, a, data) {
+    if (!data.still) {
+      const s = (data.still = Object.assign(document.createElement('canvas'), { width: W, height: H }));
+      const g = s.getContext('2d');
+      const sky = g.createLinearGradient(0, 0, W, H);
+      sky.addColorStop(0, '#dfeaf6'); sky.addColorStop(1, '#b9cde6');
+      g.fillStyle = sky; g.fillRect(0, 0, W, H);
+      const cx = W * 0.47, cy = H * 0.72, R = H * 0.62;
+      const hues = ['#1f4fd6', '#1e88e5', '#12b5c8', '#1fbf7a', '#9ad13b', '#f2c230', '#f58a2b', '#ec4f6a', '#c03fb5', '#7a3fd0'];
+      for (let k = 0; k < 20; k++) {
+        const ang = -Math.PI * 0.95 + (k / 19) * Math.PI * 1.15, len = R * (0.75 + 0.25 * Math.sin(k * 1.7));
+        const col = hues[k % hues.length], col2 = hues[(k + 3) % hues.length];
+        g.save();
+        g.translate(cx, cy);
+        g.rotate(ang);
+        const grad = g.createLinearGradient(0, 0, len, 0);
+        grad.addColorStop(0, col); grad.addColorStop(0.7, col2); grad.addColorStop(1, '#ffffff');
+        g.fillStyle = grad;
+        g.globalAlpha = 0.88;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.bezierCurveTo(len * 0.35, -len * 0.32, len * 0.85, -len * 0.22, len, 0);
+        g.bezierCurveTo(len * 0.8, len * 0.12, len * 0.3, len * 0.1, 0, 0);
+        g.fill();
+        g.globalAlpha = 0.45;
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 1.4 * (W / 768);
+        g.stroke();
+        g.restore();
+      }
+      g.globalAlpha = 1;
+    }
+    c.drawImage(data.still, 0, 0);
   },
   // The night city outside the windows: sky, three layers of towers with lit
   // windows, and a few blinking aviation lights. Drawn once, then blitted.
@@ -671,14 +752,31 @@ const OTHER = {
       c.fillStyle = '#ff3b30'; c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill();
     });
   },
-  // Desk photo frame: a monogram for anyone without a photo in content.py.
-  photo(c, W, H, t, a, data) {
-    const g = c.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, rgba(a, 0.55)); g.addColorStop(1, '#101317');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.textAlign = 'center';
-    label(c, (data.name || '?').trim().split(/\s+/).pop()[0], W / 2, H * 0.62, W * 0.55, '#f6f2ea', FONT, 600);
-    c.textAlign = 'left';
+  // Desk tablet's lock screen: the member's photo (a monogram without one in
+  // content.py), their name and role over it, and a hint to tap it.
+  tablet(c, W, H, t, a, data) {
+    const s = W / 480, img = data.img;
+    if (img?.naturalWidth) { // cover-fit, biased to the top so faces stay in frame
+      const k = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+      const w = img.naturalWidth * k, h = img.naturalHeight * k;
+      c.drawImage(img, (W - w) / 2, (H - h) * 0.25, w, h);
+    } else {
+      const g = c.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, rgba(a, 0.55)); g.addColorStop(1, '#101317');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.textAlign = 'center';
+      label(c, (data.name || '?').trim().split(/\s+/).pop()[0], W / 2, H * 0.5, W * 0.5, '#f6f2ea', FONT, 600);
+      c.textAlign = 'left';
+    }
+    const shade = c.createLinearGradient(0, H * 0.5, 0, H);
+    shade.addColorStop(0, 'rgba(6,7,9,0)'); shade.addColorStop(1, 'rgba(6,7,9,0.92)');
+    c.fillStyle = shade; c.fillRect(0, H * 0.5, W, H * 0.5);
+    const x = 32 * s, w = W - 64 * s, name = data.name || '';
+    label(c, name, x, H - 150 * s, fit(c, name, 52 * s, w, FONT, 700), '#f6f2ea', FONT, 700);
+    const sub = (data.headline || data.role || '').toUpperCase();
+    label(c, sub, x, H - 108 * s, fit(c, sub, 17 * s, w, MONO, 500), 'rgba(246,242,234,0.75)', MONO, 500);
+    c.fillStyle = a; c.fillRect(x, H - 86 * s, 64 * s, 5 * s);
+    label(c, 'TAP TO OPEN →', x, H - 40 * s, 17 * s, 'rgba(246,242,234,0.6)', MONO, 600);
   },
 };
 

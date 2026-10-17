@@ -47,24 +47,28 @@ SERVICES = [
         "detail": "Web platforms, dashboards, APIs and databases, custom software built around your process, and interactive 3D on the web.",
         "tags": ["Full-stack development", "Custom software", "3D / visualization"],
         "kind": "software",
+        "short": "WEB · 3D",
     },
     {
         "name": "Applied & agentic AI",
         "detail": "Model development, evaluation and integration, conversational flows and tool-connected agents.",
         "tags": ["AI / ML", "Agentic AI & chatbots"],
         "kind": "ai",
+        "short": "AGENTIC AI",
     },
     {
         "name": "IoT & embedded systems",
         "detail": "Field devices connected to cloud APIs and real-time dashboards, hardware–software integration and device prototypes.",
         "tags": ["IoT", "Embedded systems", "R&D / prototyping"],
         "kind": "iot",
+        "short": "IoT · EMBEDDED",
     },
     {
         "name": "Cloud & cybersecurity",
         "detail": "Cloud setup and hosting, infrastructure security, access control, backups and reliable releases.",
         "tags": ["Cybersecurity", "Cloud", "Deployment"],
         "kind": "security",
+        "short": "CLOUD · SECURITY",
     },
 ]
 
@@ -72,9 +76,12 @@ CAPABILITIES = ["Software", "AI / ML", "IoT", "Cybersecurity", "3D / Visualizati
 
 # Wall order = monitor order, left to right. `visual` names the animated screen
 # drawn by static/studio/js/screens.js. `team` lists only documented contributors.
+# `services` lists the SERVICES kinds a project draws on, read off its documented
+# category and technologies.
 PROJECTS = [
     {
         "slug": "cropdesk",
+        "services": ["software", "ai", "iot", "security"],
         "metrics": ["14 field parameters", "4 languages", "Per-customer data scoping"],
         "kind": "software",
         "name": "CropDesk",
@@ -132,6 +139,7 @@ PROJECTS = [
     },
     {
         "slug": "ateon-labs",
+        "services": ["software"],
         "metrics": [],
         "kind": "software",
         "name": "ATEON Labs",
@@ -156,6 +164,7 @@ PROJECTS = [
     },
     {
         "slug": "the-dot-project",
+        "services": ["software"],
         "metrics": ["Django 5.2 + HTMX", "Razorpay payments", "Three.js device story"],
         "kind": "software",
         "name": "TheDotProject",
@@ -190,6 +199,7 @@ PROJECTS = [
     },
     {
         "slug": "nest",
+        "services": ["software", "ai", "iot", "security"],
         "metrics": ["14 parameters", "4 physical domains", "Around-the-clock sensing"],
         "kind": "iot",
         "name": "NEST",
@@ -223,6 +233,7 @@ PROJECTS = [
     },
     {
         "slug": "neural-arm-trainer",
+        "services": ["software", "ai"],
         "metrics": ["6-DOF xArm6 digital twin", "200,000-sample datasets", "Collision-checked poses"],
         "kind": "ai",
         "name": "Neural Arm Trainer",
@@ -256,6 +267,7 @@ PROJECTS = [
     },
     {
         "slug": "housemax",
+        "services": ["software", "ai"],
         "metrics": ["Natural-language input", "OpenAI API", "Built and deployed"],
         "kind": "ai",
         "name": "HOUSEMAX",
@@ -287,6 +299,7 @@ PROJECTS = [
     },
     {
         "slug": "aqua-nest",
+        "services": ["software", "ai", "iot", "security"],
         "metrics": ["6 water & air parameters", "ESP32 + AWS IoT Core", "≈ ₹20,000 prototype"],
         "kind": "iot",
         "name": "Aqua Nest",
@@ -339,6 +352,7 @@ PROJECTS = [
     },
     {
         "slug": "sanketa",
+        "services": ["iot"],
         "metrics": ["2 ESP32 units", "3-button keypads", "16×2 LCD readout"],
         "kind": "iot",
         "name": "Sanketa",
@@ -396,7 +410,7 @@ TEAM = [
         ],
         "specialties": ["Product Vision", "Product Engineering", "Backend", "APIs", "Databases", "Client Solutions"],
         "desk": "A portrait code monitor and a main screen on a riser, a gold MacBook Air, an IoT prototyping kit, a white RGB keyboard, a superhero figurine, toy cars and a KYRDA motorcycle helmet.",
-        "photo": "studio/img/team/jaswant.jpg",  # desk photo frame; without one the frame shows a monogram
+        "photo": "studio/img/team/jaswant.jpg",  # on the desk tablet; without one the tablet shows a monogram
     },
     {
         "slug": "ranjith",
@@ -421,7 +435,7 @@ TEAM = [
             "Technical budgeting and infrastructure/software cost planning",
         ],
         "specialties": ["Technology", "Full-Stack Development", "Architecture", "3D Modelling", "3D Rendering"],
-        "desk": "An ultrawide with a second monitor above it, an RGB mechanical keyboard, a Newton's cradle, an adventure-motorcycle figurine, a Diet Coke in a clamp-on cup holder, 3D-design sketches and a desktop 3D printer.",
+        "desk": "An ultrawide with a second monitor above it, an RGB mechanical keyboard, a Newton's cradle, an adventure-motorcycle figurine, a model battle tank, a supercharged black muscle-car model, a Diet Coke in a clamp-on cup holder, 3D-design sketches and a desktop 3D printer.",
         "photo": "studio/img/team/ranjith.jpg",
     },
     {
@@ -442,7 +456,10 @@ TEAM = [
             "Reliable releases and infrastructure issue investigation",
         ],
         "specialties": ["Cybersecurity", "Infrastructure", "Cloud", "Deployment", "Reliability"],
-        "desk": "A server rack, a laptop with a hardware security key, a network switch, a two-bay NAS and a Wi-Fi router.",
+        "desk": "Two curved monitors, a silver laptop with a hardware security key, a black mechanical keyboard and wireless mouse, a server rack with a network switch, a two-bay NAS and a multi-antenna Wi-Fi security-testing kit; a “ROOT PRIVILEGES” hoodie hangs over his chair.",
+        # `artefact`: the sculpture on this desk in the 3D studio (static/studio/js/artefacts.js).
+        # It describes the object only — no claim about the person or their work.
+        "artefact": {"name": "Security core", "about": "Three nested shields around one glowing network node, with the outer nodes wired to it: defence in depth, as a desk sculpture."},
     },
     {
         "slug": "charith",
@@ -463,7 +480,9 @@ TEAM = [
             "Coordinates AI/ML work with Vignesh",
         ],
         "specialties": ["AI", "Machine Learning", "Model Development", "Model Evaluation"],
-        "desk": "Dual screens with training curves, a GPU workstation, a graphics card on a display stand and stacks of research notes.",
+        "desk": "Dual screens with training curves, a grey laptop with a two-tone 75% mechanical keyboard and mouse, a pair of headphones, a GPU workstation, a graphics card on a display stand and stacks of research notes.",
+        "artefact": {"name": "Neural network sculpture", "about": "A 3–4–2 network in metal and ceramic — input, hidden and output layers, linked layer to layer. The hidden layer lights up as a signal passes through."},
+        "photo": "studio/img/team/charith.jpg",
     },
     {
         "slug": "vignesh",
@@ -483,7 +502,8 @@ TEAM = [
             "Supports Charith with AI/ML implementation and integration",
         ],
         "specialties": ["Agentic AI", "Chatbots", "Conversational Flows", "Tool Integrations"],
-        "desk": "A monitor and tablet running a live chat, a voice-assistant puck, a little desk robot and the team's roadmap board.",
+        "desk": "A monitor running a live chat, a dark 75% mechanical keyboard with cyan accents and a wireless mouse, a voice-assistant puck, a little desk robot and the team's roadmap board.",
+        "artefact": {"name": "Modular agent robot", "about": "A robot on a tool dock: a scanning sensor head, one arm holding a gripper, an empty tool port on the other and spare modules beside it — an agent that picks the right tool and acts."},
     },
 ]
 

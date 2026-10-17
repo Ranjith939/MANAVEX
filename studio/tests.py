@@ -37,6 +37,37 @@ class LandingTests(TestCase):
         self.assertIn('application/ld+json', html)
         self.assertIn("csrfmiddlewaretoken", html)
 
+    def test_studio_explore_controls(self):
+        # Every object the room can select has a button, keyed by the ids scene.js registers.
+        html = self.client.get(reverse("studio:landing")).content.decode()
+        for k in range(len(content.WALL)):
+            self.assertIn(f'data-target="screen:{k}"', html)
+        for k, m in enumerate(content.TEAM):
+            self.assertIn(f'data-target="desk:{k}"', html)
+            self.assertEqual(f'data-target="art:{k}"' in html, bool(m.get("artefact")))
+        for fixture in ("identity", "board", "ai", "exit"):
+            self.assertIn(f'data-target="{fixture}"', html)
+        self.assertIn("data-studio>Explore the studio", html)
+        self.assertNotIn("guided tour", html.lower())
+        self.assertIn('aria-labelledby="focus-title"', html)
+
+    def test_third_party_model_is_credited(self):
+        # Charith's headphones are CC BY 4.0 (tools/headphones-model/CREDITS.md): the page must credit them.
+        html = self.client.get(reverse("studio:landing")).content.decode()
+        self.assertIn("QuickDriftVR", html)
+        self.assertIn("creativecommons.org/licenses/by/4.0", html)
+
+    def test_studio_panels_get_their_facts_from_content(self):
+        data = self.client.get(reverse("studio:landing")).context["scene_data"]
+        self.assertEqual(data["company"]["about"], content.COMPANY["about"])
+        self.assertEqual(data["services"], [s["name"] for s in content.SERVICES])
+        for p, w in zip(data["projects"], content.WALL):
+            self.assertEqual(p["url"], w.get("tour", {}).get("url") or w.get("link", ""))
+        # Artefacts belong to the three desks they are built for (artefacts.js deskIndex).
+        owners = [m["slug"] for m in data["team"] if m["artefact"]]
+        self.assertEqual(owners, ["sumant", "charith", "vignesh"])
+        self.assertEqual([m["slug"] for m in content.TEAM][2:5], owners)
+
     def test_roadmap_board_lists_every_project(self):
         board = self.client.get(reverse("studio:landing")).context["scene_data"]["board"]
         self.assertEqual([b["name"] for b in board], [p["name"] for p in content.PROJECTS])
