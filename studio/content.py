@@ -39,6 +39,19 @@ COMPANY = {
         "Build it full-stack, with AI, IoT and 3D where they add real value.",
         "Ship it securely: deployment, access control, backups and monitoring.",
     ],
+    # The name written in other scripts, for the loader's scrolling banners:
+    # Indian languages along the top, the wider world along the bottom.
+    "name_scripts": {
+        "india": [
+            ("hi", "मनावेक्स"), ("kn", "ಮನಾವೆಕ್ಸ್"), ("te", "మనావెక్స్"), ("ta", "மனாவெக்ஸ்"),
+            ("ml", "മനാവെക്സ്"), ("bn", "মনাভেক্স"), ("gu", "મનાવેક્સ"), ("pa", "ਮਨਾਵੇਕਸ"),
+            ("or", "ମନାଭେକ୍ସ"), ("ur", "مناویکس"),
+        ],
+        "world": [
+            ("ja", "マナヴェックス"), ("zh", "马纳维克斯"), ("ko", "마나벡스"), ("ar", "مانافيكس"),
+            ("ru", "МАНАВЕКС"), ("el", "ΜΑΝΑΒΕΞ"), ("th", "มานาเวกซ์"), ("he", "מנאווקס"),
+        ],
+    },
 }
 
 SERVICES = [
@@ -112,25 +125,19 @@ PROJECTS = [
         ],
         "link": "https://cropdesk.in",
         # Monitor 01 opens into cropdesk.in itself: frames of its story with the
-        # site's headlines removed (tools/capture_cropdesk.py), and this copy in
-        # their place. It replaces the five case-study panels for this project.
+        # site's headlines removed (tools/capture_cropdesk.py), and no copy of
+        # ours either. It replaces the five case-study panels for this project.
         "tour": {
             "url": "https://cropdesk.in",
             "screen": "studio/img/cropdesk/screen.jpg",
             "steps": [
                 {
-                    "title": "Why we built it",
-                    "text": "A field reports all day in heat, moisture and dew. Nobody could read it, so farms guessed: water at the wrong time, spray on every plant.",
                     "frames": ["studio/img/cropdesk/story-00.jpg", "studio/img/cropdesk/story-01.jpg", "studio/img/cropdesk/story-02.jpg", "studio/img/cropdesk/story-03.jpg"],
                 },
                 {
-                    "title": "How it works",
-                    "text": "NEST reads 14 field conditions around the clock. CropDesk turns them into risk gauges, alerts and one clear action.",
                     "frames": ["studio/img/cropdesk/story-04.jpg"],
                 },
                 {
-                    "title": "What changed",
-                    "text": "Water only when the roots need it. Spray only the rows at risk. Every grower sees their own field, in four languages.",
                     "frames": ["studio/img/cropdesk/story-05.jpg"],
                 },
             ],
@@ -252,13 +259,9 @@ PROJECTS = [
             "screen": "studio/img/neural-arm-trainer/story-00.jpg",
             "steps": [
                 {
-                    "title": "What it is",
-                    "text": "A digital twin of a 6-DOF industrial arm. It generates datasets of 200,000 arm poses and flags every pose where the arm would hit itself.",
                     "frames": ["studio/img/neural-arm-trainer/story-00.jpg"],
                 },
                 {
-                    "title": "How it learns",
-                    "text": "A neural network learns to turn a target pose into joint angles. Every run shows its answer beside the truth, epoch by epoch, until the two arms line up.",
                     "frames": ["studio/img/neural-arm-trainer/story-01.jpg"],
                 },
             ],
@@ -332,18 +335,12 @@ PROJECTS = [
             "screen": "studio/img/aqua-nest/story-00.jpg",
             "steps": [
                 {
-                    "title": "The pond dashboard",
-                    "text": "Aqua Nest OS puts each pond's dissolved oxygen, pH and water temperature beside a living digital twin of the pond and a 0–100 health score. This UI preview runs on demo data.",
                     "frames": ["studio/img/aqua-nest/story-00.jpg"],
                 },
                 {
-                    "title": "Control",
-                    "text": "One switch per piece of pond equipment — aerator, motor pump, pond light — and the feeder's schedule. The aerator cannot be switched off while a pond is oxygen-critical.",
                     "frames": ["studio/img/aqua-nest/story-01.jpg"],
                 },
                 {
-                    "title": "The whole farm",
-                    "text": "A farm-wide view: every pond, its devices and overall health, and the alerts that need attention, such as low dissolved oxygen or pH out of range.",
                     "frames": ["studio/img/aqua-nest/story-02.jpg"],
                 },
             ],
@@ -372,13 +369,9 @@ PROJECTS = [
             "video": "studio/video/sanketa.mp4",
             "steps": [
                 {
-                    "title": "On the bench",
-                    "text": "Two ESP32 units, each wired to a three-button keypad and a 16×2 LCD.",
                     "frames": ["studio/img/sanketa/story-00.jpg"],
                 },
                 {
-                    "title": "Press, receive",
-                    "text": "A press on one unit's keypad sends a short coded message; the other unit shows it on its LCD — here, \"RX: SOS\".",
                     "frames": ["studio/img/sanketa/story-01.jpg"],
                 },
             ],
@@ -515,6 +508,16 @@ WALL = [p for p in PROJECTS if p["slug"] not in ("nest", "housemax")]
 PARTNERS = [
     {"name": "CropNow", "projects": [p["name"] for p in PROJECTS if p["context"] == "Built for CropNow"]},
     {"name": "ATEON Labs", "projects": ["ATEON Labs"]},
+]
+
+# The project board (the whiteboard in the studio and its panels): every
+# project, NEST included, plus CropNow. A link is the live site a click opens;
+# an empty one stays plain text until the site is known.
+BOARD = [
+    {"name": p["name"], "category": p["category"], "accent": p["accent"], "link": p["link"] or (p.get("tour") or {}).get("url", "")}
+    for p in PROJECTS
+] + [
+    {"name": "CropNow", "category": "Production partner", "accent": "#7CB342", "link": ""},
 ]
 
 SHARED = [

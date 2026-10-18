@@ -101,19 +101,6 @@ em { font-style: normal; color: var(--accent); }
 .nav__links a:hover { color: var(--ink); }
 @media (max-width: 860px) { .nav__links { display: none; } .nav .btn { margin-left: auto; } }
 
-/* Studio map rail (desktop 3D only). */
-.rail { display: none; }
-.has-3d .rail { display: block; position: fixed; right: 18px; top: 50%; transform: translateY(-50%); z-index: 15; }
-.rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.rail a { display: block; position: relative; text-decoration: none; padding: 4px 0; }
-.rail__n { font: 500 0.68rem var(--mono); color: var(--muted); width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; transition: all 0.25s; }
-.rail__label { position: absolute; right: 38px; top: 50%; margin-top: -0.6em; white-space: nowrap; font: 500 0.74rem var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink); opacity: 0; transform: translateX(6px); transition: all 0.25s; text-shadow: 0 1px 8px #000; }
-.rail a:hover .rail__label, .rail a:focus-visible .rail__label, .rail a[aria-current] .rail__label { opacity: 1; transform: none; }
-.rail__stage { position: absolute; right: 0; top: calc(100% + 14px); margin: 0; padding: 8px 10px; white-space: pre; text-align: right; font: 500 0.66rem/1.7 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2); background: color-mix(in srgb, var(--bg) 78%, transparent); border: 1px solid var(--line); border-radius: 8px; }
-.rail__stage:empty { display: none; }
-@media (max-width: 1279px) { .rail__stage { display: none; } }
-.rail a[aria-current] .rail__n { color: var(--bg); background: var(--accent, var(--cool)); border-color: transparent; box-shadow: 0 0 16px var(--accent, var(--cool)); }
-@media (max-width: 1100px) { .has-3d .rail { display: none; } }
 
 /* ------------------------------------------------------------ 3D canvas layer */
 #studio-canvas { display: none; }
@@ -174,9 +161,6 @@ em { font-style: normal; color: var(--accent); }
 .story { display: none; }
 .has-3d .story { display: block; height: 600vh; }
 @media (prefers-reduced-motion: reduce) { .has-3d .story { height: 200vh; } }
-.loader__bar { position: absolute; left: 50%; bottom: calc(7vh + env(safe-area-inset-bottom, 0px)); width: 160px; height: 2px; margin-left: -80px; background: rgba(255, 255, 255, 0.12); opacity: 0; transition: opacity 0.5s ease; }
-.loader__bar i { position: absolute; inset: 0; background: var(--warm); transform-origin: left; transform: scaleX(var(--story, 0)); }
-.loader.story-on .loader__bar { opacity: 1; }
 .has-3d.ready .loader.story-on .loader__scroll { opacity: 0; transition: opacity 0.4s ease; }
 
 .loader__logo { position: relative; width: min(78vw, 820px); }
@@ -191,6 +175,27 @@ em { font-style: normal; color: var(--accent); }
 }
 .has-3d.ready .loader__trace, .has-3d.ready .loader__scan { opacity: 0; transition: opacity 0.8s ease; }
 .has-3d.ready .loader__fill { clip-path: none; animation: logo-glow 2.8s ease-in-out 0.4s infinite; }
+/* Faint logo banners scrolling along the very top and bottom of the screen, in
+   opposite directions, around the still logo; they step aside for the story.
+   Each reel holds two identical halves (the wordmark, then the name in other
+   scripts from content.COMPANY), so sliding it by -50% loops seamlessly.
+   Non-Latin scripts fall back to the system's fonts. */
+.loader__band {
+  position: absolute; left: 0; right: 0; overflow: hidden; pointer-events: none;
+  opacity: 0; transition: opacity 1s ease 0.4s;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.loader__band--top { top: 1vh; }
+.loader__band--bot { bottom: 0.5vh; }
+.has-3d.ready .loader__band { opacity: 0.08; }
+.has-3d.ready .loader.story-on .loader__band { opacity: 0; transition: opacity 0.4s ease; }
+/* Sized to the screen (vh), so the banners scale with the window. */
+.loader__reel { display: flex; align-items: center; width: max-content; animation: reel 90s linear infinite; }
+.loader__band--bot .loader__reel { animation-direction: reverse; }
+.loader__reel .wordmark { width: auto; height: 8vh; margin-right: 11vw; }
+.loader__reel span { margin-right: 11vw; font-size: 6.4vh; font-weight: 700; line-height: 8vh; white-space: nowrap; }
+@keyframes reel { to { transform: translateX(-50%); } }
 @keyframes logo-glow {
   0%, 100% { filter: drop-shadow(0 0 3px rgba(244, 155, 45, 0.25)); }
   50% { filter: drop-shadow(0 0 18px rgba(244, 155, 45, 0.6)); }
@@ -206,7 +211,7 @@ em { font-style: normal; color: var(--accent); }
 .loader__chev { width: 10px; height: 10px; border-right: 1.5px solid var(--warm); border-bottom: 1.5px solid var(--warm); transform: rotate(45deg); animation: chev 1.6s ease-in-out infinite; }
 @keyframes chev { 50% { transform: translateY(6px) rotate(45deg); opacity: 0.5; } }
 @media (prefers-reduced-motion: reduce) {
-  .has-3d.ready .loader__fill, .loader__chev { animation: none; }
+  .has-3d.ready .loader__fill, .loader__chev, .loader__reel { animation: none; }
   .loader__art .sk *, .loader__trace .wordmark path, .loader__fill, .loader__scan { transition: none; }
 }
 
@@ -234,7 +239,10 @@ main, .foot { position: relative; z-index: 2; }
 :root:not(.has-3d) .hero .hero__lead { position: static; padding: 0; transform: none; text-align: center; }
 :root:not(.has-3d) .hero__line { margin: 0 auto; }
 .hero__line { margin: 18px 0 0; max-width: 36ch; font-size: clamp(1rem, 1.5vw, 1.3rem); line-height: 1.45; color: var(--ink-2); }
-.has-3d .hero { min-height: 135vh; justify-content: flex-start; padding-top: 13vh; }
+.has-3d .hero { min-height: 175vh; justify-content: flex-start; padding-top: 13vh; }
+.has-3d .hero__hold { margin-top: 70vh; }
+.has-3d .hero__next { margin-top: auto; }
+.has-3d .hero__line { display: none; } /* in 3D the first screen is the studio itself (scene.js hero pose) */
 /* ------------------------------------------------------------------ panels */
 .panel, .case__intro, .member__card, .terminal, .case__cta {
   width: var(--col);
@@ -242,19 +250,21 @@ main, .foot { position: relative; z-index: 2; }
 }
 .panel, .member__card, .terminal {
   background: var(--panel);
-  border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: clamp(22px, 3vw, 36px);
   margin-block: 14vh;
 }
-:root:not(.has-3d) .panel, :root:not(.has-3d) .terminal { background: var(--panel-solid); }
+:root:not(.has-3d) .terminal { background: var(--panel-solid); }
+/* Panels are bare text over the studio; a soft shadow keeps it legible. */
+.panel { background: none; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.6); }
+.panel :is(.btn, input, textarea, select) { text-shadow: none; }
 :root:not(.has-3d) .panel, :root:not(.has-3d) .member__card, :root:not(.has-3d) .terminal { margin-block: 28px; }
 .panel--wide { --col: min(760px, calc(100vw - 2 * var(--gutter))); }
 .panel--split { display: grid; gap: 28px; grid-template-columns: 1fr 1fr; }
 @media (max-width: 720px) { .panel--split { grid-template-columns: 1fr; } }
 
 .wall-intro { padding-top: 8vh; }
-:root .wall-intro .panel { background: none; border: 0; opacity: 0.5; }
+:root .wall-intro .panel { opacity: 0.5; }
 
 /* -------------------------------------------------------------- case study */
 .case { position: relative; }
@@ -290,6 +300,11 @@ main, .foot { position: relative; z-index: 2; }
 .tour.is-live .tour__strip { --tilt: 24deg; margin: 0; transform-origin: 50% var(--o, 50vh); transform: rotateX(var(--tilt)) translateY(var(--y, 0px)); will-change: transform; }
 .tour.is-live .tour__strip img { opacity: 0.32; transform: scale(0.94); transition: opacity 0.5s, transform 0.5s, box-shadow 0.5s; }
 .tour.is-live .tour__strip img.is-on { opacity: 1; transform: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent), 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 60px color-mix(in srgb, var(--accent) 22%, transparent); }
+/* A tour without copy (monitor 01): the frames take the whole screen and the
+   final link sits over them at the bottom. */
+.tour--bare.is-live .tour__stage { grid-template-columns: minmax(0, 1fr); }
+.tour--bare.is-live .tour__steps { grid-area: 1 / 1; align-self: end; justify-self: center; position: relative; z-index: 1; padding-bottom: 6vh; }
+.tour--bare.is-live .tour__view { grid-area: 1 / 1; }
 @media (max-width: 900px) {
   .tour.is-live .tour__stage { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); align-items: start; padding-top: 88px; gap: 0; }
 }
@@ -311,12 +326,6 @@ main, .foot { position: relative; z-index: 2; }
 .case__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 10vh 14vh; }
 .case .btn--primary { background: var(--accent); border-color: var(--accent); color: #0b0c0e; }
 
-/* Documented facts per monitor, in the project's colour. */
-.metrics { list-style: none; padding: 0; margin: 0.4em 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.metrics li {
-  font: 500 0.74rem var(--mono); letter-spacing: 0.04em; padding: 6px 10px; border-radius: 999px; color: var(--ink);
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent);
-}
 .chips { list-style: none; padding: 0; margin: 1.2em 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .chips li { font: 500 0.74rem var(--mono); padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 6px; color: var(--ink-2); }
 .chips--lg li { font-size: 0.82rem; padding: 8px 12px; }
@@ -408,10 +417,10 @@ main, .foot { position: relative; z-index: 2; }
 .hud__exit { grid-area: exit; padding-left: 28%; font-size: 0.72rem; line-height: 1.9; }
 .hud__log { grid-area: log; display: grid; align-content: start; gap: 16px; padding-top: 6px; font-size: 0.66rem; line-height: 1.7; }
 .hud__log em:first-of-type { color: var(--red); }
-.hud__bars { display: grid; gap: 6px; }
-.hud__bars i { display: block; height: 9px; border: 1.5px solid var(--hud); background: linear-gradient(90deg, var(--hud) var(--w, 70%), transparent 0); }
-.hud__bars i:nth-child(2) { --w: 40%; }
-.hud__bars i:nth-child(3) { --w: 88%; }
+/* Breadth bars (views._team): each count against the team's highest. */
+.hud__bars { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.hud__bars span { display: flex; justify-content: space-between; text-transform: uppercase; letter-spacing: 0.06em; }
+.hud__bars i { display: block; height: 9px; margin-top: 2px; border: 1.5px solid var(--hud); background: linear-gradient(90deg, var(--hud) var(--w), transparent 0); }
 /* Specialties as mounted nodes: NODE_01: /TECHNOLOGY */
 .member__card .chips { display: grid; gap: 2px; margin: 0; counter-reset: node; }
 .member__card .chips li { padding: 0; border: 0; border-radius: 0; font-size: 0.7rem; color: var(--hud); counter-increment: node; }
@@ -434,6 +443,7 @@ main, .foot { position: relative; z-index: 2; }
 }
 .hud__tunnel::before { bottom: 0; transform-origin: 50% 100%; transform: perspective(200px) rotateX(64deg); }
 .hud__tunnel::after { top: 0; transform-origin: 50% 0; transform: perspective(200px) rotateX(-64deg); }
+.hud__holo { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; } /* scene.js holograms */
 :root:not(.has-3d) .hud__tunnel .fallback-screen { position: relative; z-index: 1; margin: 0; border: 0; border-radius: 0; }
 .member__desk { font-size: 0.64rem; line-height: 1.6; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .member__desk span { color: var(--red); text-transform: uppercase; letter-spacing: 0.06em; }
@@ -521,7 +531,7 @@ main, .foot { position: relative; z-index: 2; }
 
 /* ------------------------------------------------------------- AI terminal */
 .ai { padding-top: 6vh; }
-.terminal { border-color: color-mix(in srgb, var(--term) 35%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--term) 6%, transparent), 0 30px 80px rgba(0, 0, 0, 0.5); }
+.terminal { border: 1px solid color-mix(in srgb, var(--term) 35%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--term) 6%, transparent), 0 30px 80px rgba(0, 0, 0, 0.5); }
 .terminal__bar { font: 500 0.7rem var(--mono); letter-spacing: 0.16em; color: var(--term); display: flex; align-items: center; gap: 10px; }
 .led { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--term); box-shadow: 0 0 12px var(--term); animation: pulse 2.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.35; } }
@@ -629,22 +639,20 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--cool); outl
 @media (max-width: 480px) { .device__wave { display: none; } }
 
 /* --------------------------------------------------------- studio: Explore */
-/* Entry points (3D only, once the studio is ready): the hero's button and a
-   compact one in the nav. explore.js does the rest. */
-.modes, .hero__modes { display: none; }
+/* Entry point (3D only, once the studio is ready): the nav's button.
+   explore.js does the rest. */
+.modes { display: none; }
 .has-3d.ready .modes { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line-2); border-radius: 999px; background: color-mix(in srgb, var(--bg) 60%, transparent); }
 .modes__btn {
   min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: none; cursor: pointer;
   font: 500 0.8rem var(--font); color: var(--ink-2);
 }
 .modes__btn:hover { color: var(--ink); background: rgba(255, 255, 255, 0.07); }
-.has-3d.ready .hero__modes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 26px; }
-.hero__hint { margin: 0 0 0 4px; font: 500 0.72rem var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 
-/* In the studio the page steps aside: no scrolling, no reading column, no rail.
+/* In the studio the page steps aside: no scrolling, no reading column.
    An open member card (from a panel) still shows. */
 .in-studio, .in-studio body { overflow: hidden; }
-.in-studio main, .in-studio .foot, .in-studio .rail, .in-studio .vcard-hint, .in-studio .modes { visibility: hidden; }
+.in-studio main, .in-studio .foot, .in-studio .vcard-hint, .in-studio .modes { visibility: hidden; }
 .in-studio .member.is-open .member__card, .in-studio .member.is-open::before { visibility: visible; }
 .in-studio:has(.member.is-open) .focus { visibility: hidden; }
 .studio-ui [hidden], .studio-ui[hidden] { display: none !important; }

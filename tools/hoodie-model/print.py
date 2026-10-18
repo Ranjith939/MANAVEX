@@ -22,7 +22,7 @@ FAB = "#2c2e31"
 CODE = ["def check(host):", "  status = probe(host)", "  if status.ok:", "    log('online')", "for node in cluster:",
         "  verify(node.cert)", "0x4f 0x2a 0x91 0x0c", "session.open(port=443)", "keys = vault.read()", "ok: 200 / 200",
         "sync --all --dry-run", "fw.rules.apply()", "0x7e 0x13 0xa4 0x5b", "uptime 42d 06:13", "backup: complete",
-        "access: granted", "> whoami", "while True:", "  watch(logs)", "ping -c 1 gateway", "integrity ✓", "tls 1.3 ✓"]
+        "access: granted", "> Name", "while True:", "  watch(logs)", "ping -c 1 gateway", "integrity ✓", "tls 1.3 ✓"]
 
 
 def svg():

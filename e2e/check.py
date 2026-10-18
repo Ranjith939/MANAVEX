@@ -152,7 +152,7 @@ with sync_playwright() as pw:
     m.on("pageerror", lambda e: m_errors.append(str(e)))
     m.goto(BASE)
     print("mobile mode:", m.evaluate("document.documentElement.className") or "(plain)")
-    if m.locator(".hero__modes").is_visible() or m.locator(".studio-ui").is_visible():
+    if m.locator(".modes").is_visible() or m.locator(".studio-ui").is_visible():
         failures.append("mobile shows the 3D studio's controls")
     for i, sel in enumerate(["#enter", "#project-cropdesk", "#project-cropdesk .tour", "#project-aqua-nest .tour", "#project-sanketa", "#team", "#team-ranjith", "#ai", "#inquiry"]):
         m.locator(sel).first.scroll_into_view_if_needed()

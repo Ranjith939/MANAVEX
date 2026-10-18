@@ -116,7 +116,6 @@ function initStory(loader) {
   function frame() {
     const s = cl(scrollY / track.offsetHeight);
     loader.classList.toggle('story-on', s > 0.002);
-    loader.style.setProperty('--story', s.toFixed(4));
     // Each sketch draws in as the view travels to it, then fills with colour.
     stops.forEach((st, i) => {
       const at = A + i * seg - (i ? seg * 0.5 : 0);
@@ -257,21 +256,6 @@ for (const tour of document.querySelectorAll('.tour:not(.tour--live)')) {
   addEventListener('scroll', update, { passive: true });
   addEventListener('resize', update);
 }
-
-// ------------------------------------------------------ studio map rail
-const railLinks = new Map([...document.querySelectorAll('[data-rail]')].map((a) => [a.dataset.rail, a]));
-const chapters = [...document.querySelectorAll('[data-chapter]')];
-const stage = document.querySelector('.rail__stage');
-const spy = new IntersectionObserver((entries) => {
-  for (const e of entries) {
-    if (!e.isIntersecting) continue;
-    railLinks.forEach((a) => a.removeAttribute('aria-current'));
-    const link = railLinks.get(e.target.dataset.chapter);
-    link?.setAttribute('aria-current', 'step');
-    if (stage && link) stage.textContent = `Stage // ${link.dataset.stage}`;
-  }
-}, { rootMargin: '-50% 0px -50% 0px' });
-chapters.forEach((c) => spy.observe(c));
 
 // ------------------------------------------------------ project inquiry
 // Anything marked [data-scope] (monitor and service CTAs, the AI guide's

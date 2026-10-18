@@ -483,7 +483,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
 
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   // Page UI that sits over the canvas; a click there is not a click on the room.
-  const UI = 'a, button, input, textarea, select, summary, label, nav, .rail, .member__card, .panel, .terminal, .chat, .focus, .hotspots, .modebar';
+  const UI = 'a, button, input, textarea, select, summary, label, nav, .member__card, .panel, .terminal, .chat, .focus, .hotspots, .modebar';
   function aimRay(e) {
     if (e.target.closest?.(UI)) return false;
     ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
@@ -561,6 +561,105 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     return hit.distance <= front + 0.05 ? targetOf(hit.object) : null;
   }
 
+  // Holograms: each member card's holo box turns a hologram of one object from
+  // that member's own desk, the one that shows their skill: the IoT kit, the
+  // 3D printer, the Wi-Fi testing kit, the GPU, the desk robot. One small
+  // renderer, drawn only while a card is open; its canvas moves between cards.
+  const HOLO_PICK = ['iot_kit', 'model_print', 'prop_wifi_kit', 'prop_gpu', 'prop_robot']; // a node, or a material inside one
+  const holo = { renderer: null, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(28, 16 / 9, 0.1, 20), models: [], w: 0, h: 0 };
+  holo.camera.position.set(0, 0.5, 3.1);
+  holo.camera.lookAt(0, -0.02, 0);
+  const holoTint = new THREE.Color();
+  const holoMat = new THREE.ShaderMaterial({
+    uniforms: { color: { value: holoTint }, time: rgbTime },
+    vertexShader: `
+      varying vec3 vN; varying vec3 vV; varying float vY;
+      void main() {
+        vec4 p = vec4(position, 1.0);
+        vec3 n = normal;
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+        #endif
+        vec4 w = modelMatrix * p;
+        vN = normalize(mat3(modelMatrix) * n);
+        vV = normalize(cameraPosition - w.xyz);
+        vY = w.y;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    // Glass-like: faint faces, bright rims, scan lines drifting upward.
+    fragmentShader: `
+      uniform vec3 color; uniform float time;
+      varying vec3 vN; varying vec3 vV; varying float vY;
+      void main() {
+        float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);
+        float scan = 0.7 + 0.3 * sin(vY * 110.0 - time * 4.0);
+        gl_FragColor = vec4(color * (0.1 + 0.9 * rim) * scan, 1.0);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  });
+  const holoLines = new THREE.LineBasicMaterial({ color: holoTint, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
+  const holoBase = new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints(Array.from({ length: 64 }, (_, i) => new THREE.Vector3(Math.cos((i / 64) * Math.PI * 2) * 0.62, 0, Math.sin((i / 64) * Math.PI * 2) * 0.62))),
+    holoLines,
+  );
+  function holoModel(k) {
+    if (holo.models[k]) return holo.models[k];
+    const desk = node(`desk_${k}`), key = HOLO_PICK[k];
+    const src = desk?.getObjectByName(key) ?? desk?.children.find((c) => {
+      let hit = false;
+      c.traverse((o) => { hit ||= o.material?.name === key; });
+      return hit;
+    });
+    if (!src) return null;
+    const copy = src.clone(true);
+    copy.position.set(0, 0, 0);
+    copy.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = holoMat;
+      if (!o.isInstancedMesh) o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 30), holoLines));
+    });
+    copy.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(copy), size = box.getSize(new THREE.Vector3());
+    copy.position.sub(box.getCenter(new THREE.Vector3()));
+    // Spin about its own vertical; a flat object (a board, a kit) also leans
+    // toward the viewer, or it would read as a sliver edge-on.
+    const spin = new THREE.Group().add(copy);
+    const across = Math.hypot(size.x, size.z), flat = size.y < 0.4 * across;
+    const s = (flat ? 1.4 : 1.15) / Math.max(across, size.y);
+    spin.scale.setScalar(s);
+    const model = new THREE.Group().add(spin);
+    if (flat) model.rotation.x = 0.5;
+    model.userData = { spin, floor: -(flat ? 0.5 : (size.y * s) / 2) - 0.04 };
+    return (holo.models[k] = model);
+  }
+  function holoShow(k) {
+    const model = holoModel(k), box = members[k]?.querySelector('.hud__tunnel');
+    if (!model || !box) return;
+    if (!holo.renderer) {
+      holo.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      holo.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      holo.renderer.domElement.className = 'hud__holo';
+    }
+    box.append(holo.renderer.domElement);
+    holo.scene.clear();
+    holo.scene.add(model, holoBase);
+    holoBase.position.y = model.userData.floor;
+    holoTint.set(data.team[k]?.accent || '#6fd3ff');
+  }
+  function holoDraw(dt) {
+    const c = holo.renderer?.domElement;
+    if (openMember < 0 || !c?.isConnected) return;
+    const w = c.parentElement.clientWidth, h = c.parentElement.clientHeight;
+    if (w !== holo.w || h !== holo.h) {
+      holo.renderer.setSize((holo.w = w), (holo.h = h), false);
+      holo.camera.aspect = w / h;
+      holo.camera.updateProjectionMatrix();
+    }
+    holo.scene.children[0].userData.spin.rotation.y += dt * 0.6;
+    holo.renderer.render(holo.scene, holo.camera);
+  }
+
   let openMember = -1, hot = null;
   // Until the first card is opened, a hint pill points at the card on the desk in view.
   let opened = false;
@@ -585,6 +684,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     card.style.transformOrigin = `${sx - left}px ${sy - top}px`;
     members[k].classList.add('is-open');
     openMember = k;
+    holoShow(k);
     if (!opened) {
       opened = true;
       try { localStorage.setItem('mx-card-opened', '1'); } catch { /* storage blocked */ }
@@ -688,8 +788,6 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   // ------------------------------------------------------------------ poses
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const poses = {
-    // The whole project wall from the entrance: logo, plaques and the monitor grid.
-    hero: { p: v3(-0.6, 1.75, 8.6), t: v3(1.9, 1.45, -3) },
     wall: { p: v3(2.6, 2.25, 6.2), t: v3(2.6, 2.1, -6) }, // the whole wall, monitor grid in frame
     teamIntro: { p: v3(0.4, 3.5, 7.6), t: v3(0, 0.7, 1.0) },
     teamAll: { p: v3(-0.6, 3.1, 8.2), t: v3(0.2, 0.8, 1.0) },
@@ -732,6 +830,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   // ~12.5 m wide but only ~8 m away), so this pose widens it to a 96° horizontal
   // view (frame() eases fov; 68° vertical at 16:10).
   poses.overview = { p: v3(0, 3.8, 8.8), t: v3(0.25, 0.85, -0.5), hfov: 96 };
+  poses.hero = poses.overview; // a visitor's first view, once the loader opens: the whole studio
   // Each artefact close up, from just in front of its desk and above the chair
   // (which rolls back: near is the desk).
   artefacts.forEach((a) => {
@@ -758,7 +857,12 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   }
 
   const smooth = (t) => t * t * (3 - 2 * t);
-  const goal = { p: new THREE.Vector3(), t: new THREE.Vector3(), dim: 0, light: 0, pose: 'hero', near: 'hero' };
+  const goal = { p: new THREE.Vector3(), t: new THREE.Vector3(), fov: FOV, dim: 0, light: 0, pose: 'hero', near: 'hero' };
+  // A pose may widen the lens to a horizontal angle (the studio overview), so a
+  // narrower window zooms out to keep the same width in view; else FOV.
+  const lensOf = (pose) => (pose?.hfov
+    ? Math.min(85, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(pose.hfov / 2)) / camera.aspect)))
+    : FOV);
   function evaluate() {
     const y = window.scrollY;
     if (!markers.length) return;
@@ -771,6 +875,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     const pa = poses[a.pose], pb = poses[b.pose];
     goal.p.lerpVectors(pa.p, pb.p, t);
     goal.t.lerpVectors(pa.t, pb.t, t);
+    goal.fov = lensOf(pa) + (lensOf(pb) - lensOf(pa)) * t;
     goal.dim = a.dim + (b.dim - a.dim) * t;
     goal.light = a.light + (b.light - a.light) * t;
     goal.near = t < 0.5 ? a.pose : b.pose;
@@ -784,6 +889,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   const shiftGoal = () => {
     const w = window.innerWidth;
     if (mode === 'studio') return w < 1100 ? 0 : focusPose?.key === 'overview' ? -0.09 : 0.14;
+    if (goal.near === 'hero') return 0; // no reading column beside the first view
     return w >= 1100 ? 0.14 : w >= 900 ? 0.08 : 0;
   };
   let shift = 0;
@@ -876,11 +982,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     cur.t.lerp(goal.t, k);
     cur.dim += (goal.dim - cur.dim) * k;
     cur.light += (goal.light - cur.light) * k;
-    // A pose may widen the lens to a horizontal angle (the studio overview), so a
-    // narrower window zooms out to keep the same width in view; else FOV.
-    const fovGoal = focusPose?.hfov
-      ? Math.min(85, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(focusPose.hfov / 2)) / camera.aspect)))
-      : FOV;
+    const fovGoal = focusPose ? lensOf(focusPose) : goal.fov;
     if (Math.abs(camera.fov - fovGoal) > 0.01) {
       camera.fov += (fovGoal - camera.fov) * k;
       applyShift();
@@ -966,6 +1068,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     hint.classList.toggle('is-on', !!hv && Math.abs(hintPos.z) < 1);
 
     renderer.render(scene, camera);
+    holoDraw(dt);
     requestAnimationFrame(frame);
   }
   // Hold the loading screen until every texture is in and every shader is

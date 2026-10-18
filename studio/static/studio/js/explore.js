@@ -31,7 +31,6 @@ export function initExplore(studio, { lenis, data }) {
         title: p.name,
         sub: p.context,
         text: p.tagline || `Monitor ${pad2(k)} shows ${p.name}. Open the project to step inside it.`,
-        details: (p.metrics?.length ? p.metrics : p.technologies || []).slice(0, 4),
         actions: [
           { label: 'Open the project story', run: () => leave(`project-${p.slug}`) },
           p.url && { label: `Visit ${host(p.url)}`, href: p.url },
@@ -76,7 +75,7 @@ export function initExplore(studio, { lenis, data }) {
         kicker: 'The project board',
         title: 'Everything we have built',
         text: 'Every project on one board, including the ones without a monitor of their own.',
-        details: data.board.map((p) => p.name),
+        details: data.board.map((p) => (p.link ? { text: p.name, href: p.link } : p.name)),
         actions: [{ label: 'Browse the projects', run: () => leave('projects') }],
       },
       ai: {
@@ -104,7 +103,17 @@ export function initExplore(studio, { lenis, data }) {
       $(sel).hidden = !text;
     }
     const details = $('.focus__details');
-    details.replaceChildren(...(d.details || []).map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+    // A detail is text, or { text, href } for a link to a live site.
+    details.replaceChildren(...(d.details || []).map((t) => {
+      const li = document.createElement('li');
+      if (!t.href) li.textContent = t;
+      else {
+        const a = Object.assign(document.createElement('a'), { href: t.href, target: '_blank', rel: 'noopener', textContent: t.text });
+        a.insertAdjacentHTML('beforeend', ' <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span>');
+        li.append(a);
+      }
+      return li;
+    }));
     details.hidden = !details.children.length;
     $('.focus__actions').replaceChildren(...d.actions.filter(Boolean).map((a, i) => {
       const el = document.createElement(a.href ? 'a' : 'button');

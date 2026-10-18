@@ -81,6 +81,17 @@ def _structured_data():
     return mark_safe(raw.translate({ord(c): f"{chr(92)}u{ord(c):04x}" for c in "<>&"}))
 
 
+def _team():
+    """Members with their card's breadth bars: documented counts only, each
+    against the team's highest, so nothing on the bars is invented."""
+    keys = (("specialties", "Specialties"), ("responsibilities", "Responsibilities"), ("flow", "Pipeline stages"))
+    top = {k: max(len(m[k]) for m in content.TEAM) or 1 for k, _ in keys}
+    return [
+        {**m, "bars": [{"label": label, "count": len(m[k]), "pct": round(100 * len(m[k]) / top[k])} for k, label in keys]}
+        for m in content.TEAM
+    ]
+
+
 def _render_landing(request, form=None, status=200):
     projects = [
         {**p, "next": content.WALL[i + 1]["slug"] if i + 1 < len(content.WALL) else ""}
@@ -93,7 +104,7 @@ def _render_landing(request, form=None, status=200):
             "company": content.COMPANY,
             "projects": projects,
             "structured_data": _structured_data(),
-            "team": content.TEAM,
+            "team": _team(),
             "shared": content.SHARED,
             "services": content.SERVICES,
             "capabilities": content.CAPABILITIES,
@@ -107,7 +118,7 @@ def _render_landing(request, form=None, status=200):
             "scene_data": {
                 "projects": [
                     {
-                        **{k: p[k] for k in ("slug", "name", "tagline", "category", "accent", "visual", "flow", "technologies", "metrics", "context")},
+                        **{k: p[k] for k in ("slug", "name", "tagline", "category", "accent", "visual", "flow", "context")},
                         # The project's own public site, if any (the studio panel links it).
                         "url": p.get("tour", {}).get("url") or p.get("link", ""),
                         "screen": static(p["tour"]["screen"]) if "tour" in p else "",
@@ -125,8 +136,7 @@ def _render_landing(request, form=None, status=200):
                     }
                     for m in content.TEAM
                 ],
-                # The roadmap board lists every project, NEST included.
-                "board": [{k: p[k] for k in ("name", "category", "accent")} for p in content.PROJECTS],
+                "board": content.BOARD,
                 # What Jaswant's MacBook shows (Neural IK Studio).
                 "laptop": static("studio/img/jaswant-laptop-desktop.webp"),
                 # The mural on the project wall behind the monitors.

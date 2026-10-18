@@ -67,13 +67,14 @@
 <div class="loader" role="progressbar" aria-label="Loading the studio" aria-valuemin="0" aria-valuemax="100">
   {% include "studio/_loader_art.html" %}
   {% include "studio/_story_art.html" %}
+  <div class="loader__band loader__band--top" aria-hidden="true"><div class="loader__reel">{% for half in "ab" %}{% include "studio/_wordmark.html" with uid="band-t"|add:half %}{% for lang, name in company.name_scripts.india %}<span lang="{{ lang }}">{{ name }}</span>{% endfor %}{% endfor %}</div></div>
+  <div class="loader__band loader__band--bot" aria-hidden="true"><div class="loader__reel">{% for half in "ab" %}{% include "studio/_wordmark.html" with uid="band-b"|add:half %}{% for lang, name in company.name_scripts.world %}<span lang="{{ lang }}">{{ name }}</span>{% endfor %}{% endfor %}</div></div>
   <div class="loader__logo" aria-hidden="true">
     <div class="loader__trace">{% include "studio/_wordmark.html" with uid="loader-trace" %}</div>
     <div class="loader__fill">{% include "studio/_wordmark.html" with uid="loader-fill" %}</div>
     <span class="loader__scan"></span>
   </div>
   <p class="loader__scroll">Scroll down<span class="loader__chev" aria-hidden="true"></span></p>
-  <span class="loader__bar" aria-hidden="true"><i></i></span>
 </div>
 
 <header class="nav">
@@ -96,15 +97,6 @@
   <a class="btn btn--primary btn--sm" href="#contact">Start a project</a>
 </header>
 
-<nav class="rail" aria-label="Studio map">
-  <ol>
-    {% for p in projects %}<li><a href="#project-{{ p.slug }}" data-rail="project-{{ p.slug }}" data-stage="Monitor {{ forloop.counter|stringformat:'02d' }} · {{ p.name }}&#10;{{ forloop.counter|stringformat:'02d' }} / {{ projects|length|stringformat:'02d' }}" style="--accent: {{ p.accent }}"><span class="rail__n">{{ forloop.counter|stringformat:"02d" }}</span><span class="rail__label">{{ p.name }}</span></a></li>{% endfor %}
-    <li><a href="#team" data-rail="team" data-stage="Studio floor · Team"><span class="rail__n">◎</span><span class="rail__label">Team</span></a></li>
-    <li><a href="#ai" data-rail="ai" data-stage="MX-Guide · Terminal"><span class="rail__n">AI</span><span class="rail__label">Ask our AI</span></a></li>
-    <li><a href="#contact" data-rail="contact" data-stage="Exit · Contact"><span class="rail__n">→</span><span class="rail__label">Contact</span></a></li>
-  </ol>
-  <p class="rail__stage" aria-hidden="true"></p>
-</nav>
 
 <main id="main">
   <!-- The loader's wordless story scrolls over this stretch (landing.js initStory). -->
@@ -116,12 +108,10 @@
     <div class="hero__lead">
       <h1 id="hero-title" class="sr-only">{{ company.name }}</h1>
       <p class="hero__line">{{ company.positioning }}</p>
-      <div class="hero__modes">
-        <button class="btn btn--primary" type="button" data-studio>Explore the studio</button>
-        <p class="hero__hint">or keep scrolling to walk through it</p>
-      </div>
     </div>
-    <span class="cam" data-cam="wall" aria-hidden="true"></span>
+    <!-- Hold the whole-studio view past the loader's end, then ease to the wall. -->
+    <span class="cam hero__hold" data-cam="hero" aria-hidden="true"></span>
+    <span class="cam hero__next" data-cam="wall" aria-hidden="true"></span>
   </section>
 
   <section id="projects" class="wall-intro" aria-labelledby="projects-title">
@@ -133,7 +123,7 @@
   </section>
 
   {% for p in projects %}
-  <article id="project-{{ p.slug }}" class="case" style="--accent: {{ p.accent }}" aria-labelledby="project-{{ p.slug }}-title" data-chapter="project-{{ p.slug }}">
+  <article id="project-{{ p.slug }}" class="case" style="--accent: {{ p.accent }}" aria-labelledby="project-{{ p.slug }}-title">
     <span class="cam" data-cam="near:{{ forloop.counter0 }}" aria-hidden="true"></span>
     <div class="travel" aria-hidden="true"></div>
     <span class="cam" data-cam="screen:{{ forloop.counter0 }}" data-dim="1" aria-hidden="true"></span>
@@ -145,7 +135,6 @@
       {% if p.visual %}<canvas class="fallback-screen" data-visual="{{ p.visual }}" data-accent="{{ p.accent }}" width="640" height="360" role="img" aria-label="Animated preview of {{ p.name }}"></canvas>
       {% elif p.tour.video %}<video class="fallback-screen" src="{% static p.tour.video %}" poster="{% static p.tour.screen %}" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="{{ p.name }}, bench test video"></video>
       {% else %}<img class="fallback-screen" src="{% static p.tour.screen %}" alt="{{ p.name }}'s home page" width="1280" height="720">{% endif %}
-      {% if p.metrics %}<ul class="metrics" aria-label="Key facts">{% for m in p.metrics %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
       {% if p.technologies %}<ul class="chips" aria-label="Technology">{% for t in p.technologies|slice:":5" %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
     </header>
 
@@ -161,12 +150,12 @@
     {% elif p.tour %}
     <!-- Inside the monitor: frames of the real site roll past on a tilted strip
          while the step text beside them follows the frame in the middle. -->
-    <section class="tour" aria-label="Inside {{ p.name }}">
+    <section class="tour{% if not p.tour.steps.0.text %} tour--bare{% endif %}" aria-label="Inside {{ p.name }}">
       <div class="tour__stage">
         <ol class="tour__steps">
           {% for s in p.tour.steps %}<li data-step="{{ forloop.counter0 }}">
-            <p class="kicker">{{ s.title }}</p>
-            <p>{{ s.text }}</p>
+            {% if s.title %}<p class="kicker">{{ s.title }}</p>{% endif %}
+            {% if s.text %}<p>{{ s.text }}</p>{% endif %}
             {% if forloop.last and p.tour.url %}<a class="btn btn--primary" href="{{ p.tour.url }}" target="_blank" rel="noopener">Visit {{ p.tour.url|cut:"https://" }} <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
           </li>{% endfor %}
         </ol>
@@ -225,7 +214,7 @@
   </article>
   {% endfor %}
 
-  <section id="team" class="team" aria-labelledby="team-title" data-chapter="team">
+  <section id="team" class="team" aria-labelledby="team-title">
     <span class="cam" data-cam="teamIntro" aria-hidden="true"></span>
     <div class="panel panel--wide">
       <p class="eyebrow">The studio floor</p>
@@ -250,7 +239,7 @@
           <div class="hud__term">
             <p class="hud__bar" aria-hidden="true"><span>⚠ ⚠ ⚠</span><i></i><b>◎ ⊠</b></p>
             <dl>
-              <dt>$ <em>whoami</em></dt><dd><h3 id="team-{{ m.slug }}-name">{{ m.name }}</h3></dd>
+              <dt>$ <em>Name</em></dt><dd><h3 id="team-{{ m.slug }}-name">{{ m.name }}</h3></dd>
               <dt>$ <em>cat</em> ~/role</dt><dd class="member__role">{{ m.role }}</dd>
               <dt>$ <em>echo</em> $focus</dt><dd class="member__headline">{{ m.headline }}</dd>
               <dt>$ <em>cat</em> readme.txt</dt><dd>{{ m.summary }}</dd>
@@ -261,7 +250,7 @@
           <p class="hud__exit" aria-hidden="true">&gt;&gt; status: online<br>// core identity <em>loaded</em></p>
           <div class="hud__log">
             <p aria-hidden="true">[ mount ] <em>workstation {{ n }}</em> → /team/{{ m.slug }}<br>[ load ] {{ m.specialties|length }} nodes <em>ok</em>{% if m.artefact %}<br>[ desk ] artefact <em>{{ m.artefact.name }}</em>{% endif %}</p>
-            <span class="hud__bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            <ul class="hud__bars" aria-label="Breadth, against the team's highest">{% for b in m.bars %}<li><span>{{ b.label }} <b>{{ b.count }}</b></span><i style="--w: {{ b.pct }}%" aria-hidden="true"></i></li>{% endfor %}</ul>
             <ul class="chips">{% for s in m.specialties %}<li>{{ s }}</li>{% endfor %}</ul>
           </div>
           <div class="hud__identity">
@@ -293,7 +282,7 @@
     <div class="panel" aria-labelledby="board-title">
       <p class="kicker">The project board</p>
       <h3 id="board-title">Everything we have built</h3>
-      <ul class="chips">{% for p in scene_data.board %}<li>{{ p.name }}</li>{% endfor %}</ul>
+      <ul class="chips">{% for p in scene_data.board %}<li>{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.name }} <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>{% else %}{{ p.name }}{% endif %}</li>{% endfor %}</ul>
     </div>
     <span class="cam" data-cam="board" aria-hidden="true"></span>
     <div class="travel travel--short" aria-hidden="true"></div>
@@ -327,7 +316,7 @@
     <div class="travel travel--short" aria-hidden="true"></div>
   </section>
 
-  <section id="ai" class="ai" aria-labelledby="ai-title" data-chapter="ai">
+  <section id="ai" class="ai" aria-labelledby="ai-title">
     <span class="cam" data-cam="ai" aria-hidden="true"></span>
     <div class="terminal">
       <p class="terminal__bar"><span class="led"></span>MX-GUIDE // STUDIO TERMINAL</p>
@@ -340,7 +329,7 @@
     <div class="travel travel--short" aria-hidden="true"></div>
   </section>
 
-  <section id="contact" class="contact" aria-labelledby="contact-title" data-chapter="contact">
+  <section id="contact" class="contact" aria-labelledby="contact-title">
     <span class="cam" data-cam="exit" data-light="1" aria-hidden="true"></span>
     <div class="contact__inner">
       <h2 id="contact-title">Have an idea?<br><em>Let's build it.</em></h2>

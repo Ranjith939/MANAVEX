@@ -23,7 +23,7 @@ class LandingTests(TestCase):
             self.assertIn(p["name"], html)
             if "tour" in p:
                 for s in p["tour"].get("steps", []):
-                    self.assertIn(s["text"], html)
+                    self.assertIn(s.get("text", ""), html)
                 if "live" in p["tour"]:
                     self.assertIn(f'src="{p["tour"]["live"]}"', html)
                 if p["tour"]["url"]:
@@ -70,7 +70,11 @@ class LandingTests(TestCase):
 
     def test_roadmap_board_lists_every_project(self):
         board = self.client.get(reverse("studio:landing")).context["scene_data"]["board"]
-        self.assertEqual([b["name"] for b in board], [p["name"] for p in content.PROJECTS])
+        self.assertEqual([b["name"] for b in board], [p["name"] for p in content.PROJECTS] + ["CropNow"])
+        # A project with a live site links to it from the board.
+        html = self.client.get(reverse("studio:landing")).content.decode()
+        self.assertIn('<a href="https://cropdesk.in" target="_blank" rel="noopener">CropDesk', html)
+        self.assertEqual(next(b for b in board if b["name"] == "Neural Arm Trainer")["link"], "")
 
     def test_structured_data_cannot_break_out_of_its_script_tag(self):
         html = self.client.get(reverse("studio:landing")).content.decode()
@@ -129,11 +133,19 @@ class LandingTests(TestCase):
             self.assertIn(item["kind"], kinds)
             self.assertIn(f'data-kind="{item["kind"]}"', html)
 
-    def test_metric_pills_and_names(self):
+    def test_member_bars_are_documented_counts(self):
+        from .views import _team
+        for m in _team():
+            for b, key in zip(m["bars"], ("specialties", "responsibilities", "flow")):
+                self.assertEqual(b["count"], len(m[key]))
+                self.assertTrue(0 < b["pct"] <= 100)
+        tops = [max(m["bars"][i]["pct"] for m in _team()) for i in range(3)]
+        self.assertEqual(tops, [100, 100, 100])
+        html = self.client.get(reverse("studio:landing")).content.decode()
+        self.assertIn("Pipeline stages <b>", html)
+
+    def test_names(self):
         html = unescape(self.client.get(reverse("studio:landing")).content.decode())
-        for p in content.WALL:
-            for m in p["metrics"]:
-                self.assertIn(f"<li>{m}</li>", html)
         self.assertIn("Ranjith + Sumant", html)
         self.assertNotIn("sumant</", html)
 
@@ -142,13 +154,12 @@ class LandingTests(TestCase):
         # NEST is off the wall, but still counts as shipped for CropNow.
         self.assertNotIn('id="project-nest"', html)
         # Monitor 04 has no public site, so its CTA asks the guide.
-        self.assertIn('Monitor 04 · Neural Arm Trainer', html)
+        self.assertIn('Monitor 04 · AI / Robotics / R&D', html)
         self.assertIn('data-question="Tell me about Neural Arm Trainer."', html)
         for p in content.WALL:
             self.assertIn(f"data-message=\"We're interested in building a system similar to {p['name']} — \"", html)
         # Shown even with no contact channel configured.
         self.assertIn("3 systems shipped · CropDesk, TheDotProject, NEST", html)
-        self.assertIn('data-stage="Monitor 01 · CropDesk\n01 / 06"', html)
 
 
 @override_settings(SITE_URL="https://manavex.example")
