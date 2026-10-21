@@ -47,7 +47,7 @@ class LandingTests(TestCase):
             self.assertEqual(f'data-target="art:{k}"' in html, bool(m.get("artefact")))
         for fixture in ("identity", "board", "ai", "exit"):
             self.assertIn(f'data-target="{fixture}"', html)
-        self.assertIn("data-studio>Explore the studio", html)
+        self.assertIn("data-studio>Explore<span class=\"modes__more\"> the studio</span>", html)
         self.assertNotIn("guided tour", html.lower())
         self.assertIn('aria-labelledby="focus-title"', html)
 

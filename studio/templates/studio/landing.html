@@ -24,15 +24,15 @@
 <link rel="stylesheet" href="{% static 'studio/css/studio.css' %}">
 <script>
   // Decide before first paint whether this visit gets the 3D studio. Without
-  // WebGL2, on small screens, with reduced motion, or with ?no3d the page is a
-  // plain, complete document.
+  // WebGL2, on a 2 GB device, with reduced motion, or with ?no3d the page is a
+  // plain, complete document. Phones get the 'low' tier.
   (function () {
     var d = document.documentElement, gl = false;
     try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
     var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (gl && !still && innerWidth >= 900 && location.search.indexOf('no3d') < 0) {
+    if (gl && !still && (navigator.deviceMemory || 4) > 2 && location.search.indexOf('no3d') < 0) {
       d.classList.add('has-3d');
-      d.dataset.tier = innerWidth >= 1280 && (navigator.hardwareConcurrency || 4) >= 6 ? 'high' : 'mid';
+      d.dataset.tier = innerWidth < 900 ? 'low' : innerWidth >= 1280 && (navigator.hardwareConcurrency || 4) >= 6 ? 'high' : 'mid';
     }
   })();
 </script>
@@ -92,7 +92,7 @@
   </nav>
   <!-- 3D only (studio.css): step into the studio from anywhere on the page (explore.js). -->
   <div class="modes">
-    <button class="modes__btn" type="button" data-studio>Explore the studio</button>
+    <button class="modes__btn" type="button" data-studio>Explore<span class="modes__more"> the studio</span></button>
   </div>
   <a class="btn btn--primary btn--sm" href="#contact">Start a project</a>
 </header>

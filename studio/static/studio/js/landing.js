@@ -74,9 +74,11 @@ function initStory(loader) {
   const cl = (v) => Math.min(1, Math.max(0, v));
   const sm = (t) => t * t * (3 - 2 * t);
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-  const FULL = [0, 0, 1600, 900];
+  let FULL;
 
-  // One stop per data-step: the union of its groups' boxes, framed 16:9 with room around it.
+  // One stop per data-step: the union of its groups' boxes, framed to the
+  // screen's shape with room around it (the art is sliced, so a 16:9 box on a
+  // phone would lose its sides).
   const stops = [];
   art.querySelectorAll('.sk[data-step]').forEach((g) => {
     const b = g.getBBox();
@@ -84,13 +86,19 @@ function initStory(loader) {
     s.groups.push(g);
     s.x0 = Math.min(s.x0, b.x); s.y0 = Math.min(s.y0, b.y);
     s.x1 = Math.max(s.x1, b.x + b.width); s.y1 = Math.max(s.y1, b.y + b.height);
+    s.c = [(s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2];
   });
-  for (const s of stops) {
-    const cx = (s.x0 + s.x1) / 2, cy = (s.y0 + s.y1) / 2;
-    const w = Math.max(560, Math.max(s.x1 - s.x0, ((s.y1 - s.y0) * 16) / 9) * 1.9);
-    s.c = [cx, cy];
-    s.box = [cx - w / 2, cy - (w * 9) / 32, w, (w * 9) / 16];
+  function frameStops() {
+    const tall = innerWidth < innerHeight, a = tall ? innerWidth / innerHeight : 16 / 9;
+    // The whole journey: on a tall screen, all of its width, centred on its height.
+    FULL = tall ? [0, 450 - 800 / a, 1600, 1600 / a] : [0, 0, 1600, 900];
+    for (const s of stops) {
+      const [cx, cy] = s.c;
+      const w = Math.max(tall ? 0 : 560, Math.max(s.x1 - s.x0, (s.y1 - s.y0) * a) * (tall ? 1.25 : 1.9));
+      s.box = [cx - w / 2, cy - w / a / 2, w, w / a];
+    }
   }
+  frameStops();
   const N = stops.length;
 
   // The route: gentle arcs through the stops' centres; cum[i] is its length at stop i.
@@ -163,7 +171,7 @@ function initStory(loader) {
     requestAnimationFrame(() => { queued = false; frame(); });
   };
   addEventListener('scroll', request, { passive: true });
-  addEventListener('resize', request);
+  addEventListener('resize', () => { frameStops(); request(); });
   loader.addEventListener('click', () => scrollTo({ top: track.offsetHeight, behavior: still ? 'auto' : 'smooth' }));
   frame();
 }
@@ -226,7 +234,9 @@ for (const tour of document.querySelectorAll('.tour--live')) {
   addEventListener('resize', update);
 }
 
-for (const tour of document.querySelectorAll('.tour:not(.tour--live)')) {
+// Phones swipe the frames instead (studio.css): pinned, each tour cost ~4 screens of scrolling.
+const pinTours = matchMedia('(min-width: 900px)').matches;
+for (const tour of pinTours ? document.querySelectorAll('.tour:not(.tour--live)') : []) {
   const strip = tour.querySelector('.tour__strip');
   const frames = [...strip.children];
   const steps = [...tour.querySelectorAll('.tour__steps > li')];

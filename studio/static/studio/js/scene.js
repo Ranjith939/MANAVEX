@@ -144,7 +144,8 @@ function addDetail(mat, tex, scale, colour, rough, seams = false) {
 
 export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgress, tier }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: tier === 'high', powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier === 'high' ? 1.5 : 1));
+  // A phone ('low') has so few CSS pixels that 1.5 costs less than a laptop at 1.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier === 'mid' ? 1 : 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = EXPOSURE;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -317,7 +318,8 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     if (m.screen) photo(`desk_screen_${k}`, m.screen); // a real capture of that monitor
     else screen(`desk_screen_${k}`, m.visual, m.accent, SCREEN_SIZE[`desk_${k}`] || SCREEN_SIZE.desk, m, k === 1 ? 1024 : 768);
   });
-  screen('desk_screen2_2', 'sumant2', data.team[2]?.accent, SCREEN_SIZE.desk_screen2_2, {}, 768);
+  if (data.team[2]?.screen2) photo('desk_screen2_2', data.team[2].screen2);
+  else screen('desk_screen2_2', 'sumant2', data.team[2]?.accent, SCREEN_SIZE.desk_screen2_2, {}, 768);
   screen('desk_screen2_3', 'charith2', data.team[3]?.accent, SCREEN_SIZE.desk_screen2_3, {}, 256);
   screen('ai_screen', 'ai', '#7cf0ff', SCREEN_SIZE.ai_screen, {}, 640);
   if (data.laptop) photo('laptop_screen', data.laptop);
@@ -482,11 +484,14 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   scene.updateMatrixWorld(true);
 
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  // The canvas's size (resize below). On a phone it is the screen without the
+  // browser's bars (100vh), so their showing and hiding doesn't resize the scene.
+  let vw = 1, vh = 1;
   // Page UI that sits over the canvas; a click there is not a click on the room.
   const UI = 'a, button, input, textarea, select, summary, label, nav, .member__card, .panel, .terminal, .chat, .focus, .hotspots, .modebar';
   function aimRay(e) {
     if (e.target.closest?.(UI)) return false;
-    ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    ndc.set((e.clientX / vw) * 2 - 1, -(e.clientY / vh) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     return true;
   }
@@ -679,7 +684,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     if (!card) return;
     // Grow from the tablet's spot on screen.
     const p = tab.getWorldPosition(new THREE.Vector3()).project(camera);
-    const sx = ((p.x + 1) / 2) * window.innerWidth, sy = ((1 - p.y) / 2) * window.innerHeight;
+    const sx = ((p.x + 1) / 2) * vw, sy = ((1 - p.y) / 2) * vh;
     const left = (window.innerWidth - card.offsetWidth) / 2, top = (window.innerHeight - card.offsetHeight) / 2;
     card.style.transformOrigin = `${sx - left}px ${sy - top}px`;
     members[k].classList.add('is-open');
@@ -773,7 +778,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
         y0 = Math.min(y0, corner.y); y1 = Math.max(y1, corner.y);
       }
       if (on) {
-        const W = window.innerWidth, H = window.innerHeight;
+        const W = vw, H = vh;
         const l = Math.max(8, ((x0 + 1) / 2) * W), r = Math.min(W - 8, ((x1 + 1) / 2) * W);
         const tp = Math.max(8, ((1 - y1) / 2) * H), b = Math.min(H - 8, ((1 - y0) / 2) * H);
         on = r - l > 4 && b - tp > 4;
@@ -792,11 +797,17 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     teamIntro: { p: v3(0.4, 3.5, 7.6), t: v3(0, 0.7, 1.0) },
     teamAll: { p: v3(-0.6, 3.1, 8.2), t: v3(0.2, 0.8, 1.0) },
   };
+  // A portrait screen (a phone) widens the lens rather than crop each view to
+  // a sliver: it keeps the width a square window would see at FOV, so a desk's
+  // tablet, at its edge, stays in view.
+  const NARROW = 1;
+  const baseFov = () => (camera.aspect >= NARROW ? FOV
+    : THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * NARROW) / camera.aspect)));
   const fitDistance = (w, h) => {
-    const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const t = Math.tan(THREE.MathUtils.degToRad(baseFov() / 2));
     return Math.min(h / 2 / t, w / 2 / (t * camera.aspect));
   };
-  function monitorPoses(aspect) {
+  function framePoses(aspect) {
     data.projects.forEach((_, k) => {
       const m = node(`proj_screen_${k}`);
       if (!m) return;
@@ -807,13 +818,16 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
       poses[`near:${k}`] = { p: c.clone().addScaledVector(n, 2.0).add(v3(-0.15, -0.04, 0)), t: c.clone().add(v3(0, -0.04, 0)) };
       poses[`back:${k}`] = { p: c.clone().addScaledVector(n, 3.3).add(v3(0, 0.26, 0)), t: c.clone().add(v3(0, -0.18, 0)) };
     });
-    void aspect;
+    // A tall screen can't hold a whole desk: its view slides toward the tablet,
+    // the desk's one thing to tap, so the tablet and its hint stay clear of the edge.
+    const lean = aspect < 1 ? 0.6 : 0;
+    data.team.forEach((_, k) => {
+      const g = desks[k].group;
+      if (!g) return;
+      const dx = (SPOT[k][0] - 0.05) * lean;
+      poses[`desk:${k}`] = { p: g.localToWorld(v3(0.5 + dx, 1.72, 2.2)), t: g.localToWorld(v3(0.05 + dx, 0.95, -0.2)) };
+    });
   }
-  data.team.forEach((_, k) => {
-    const g = desks[k].group;
-    if (!g) return;
-    poses[`desk:${k}`] = { p: g.localToWorld(v3(0.5, 1.72, 2.2)), t: g.localToWorld(v3(0.05, 0.95, -0.2)) };
-  });
   // Square on to the roadmap board (the view offset in resize() keeps it clear of the panel).
   // World space: the compressed GLB scales mesh nodes, so local units aren't metres.
   const boardFace = node('board_screen');
@@ -862,7 +876,7 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   // narrower window zooms out to keep the same width in view; else FOV.
   const lensOf = (pose) => (pose?.hfov
     ? Math.min(85, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(pose.hfov / 2)) / camera.aspect)))
-    : FOV);
+    : baseFov());
   function evaluate() {
     const y = window.scrollY;
     if (!markers.length) return;
@@ -894,18 +908,18 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
   };
   let shift = 0;
   function applyShift() {
-    const w = window.innerWidth, h = window.innerHeight;
-    if (Math.abs(shift) > 1e-4) camera.setViewOffset(w, h, -w * shift, 0, w, h);
+    if (Math.abs(shift) > 1e-4) camera.setViewOffset(vw, vh, -vw * shift, 0, vw, vh);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
   function resize() {
-    const w = window.innerWidth, h = window.innerHeight;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    vw = canvas.clientWidth;
+    vh = canvas.clientHeight;
+    renderer.setSize(vw, vh, false);
+    camera.aspect = vw / vh;
     shift = shiftGoal();
     applyShift();
-    monitorPoses(camera.aspect);
+    framePoses(camera.aspect);
     measure();
   }
   resize();
@@ -1061,8 +1075,8 @@ export async function startStudio({ canvas, modelUrl, lightmapUrl, data, onProgr
     const hv = mode === 'scroll' && !opened && openMember < 0 && tablets.find((v) => v.userData.member === ad);
     if (hv) {
       hv.getWorldPosition(hintPos).project(camera);
-      hint.style.left = `${((hintPos.x + 1) / 2) * window.innerWidth}px`;
-      hint.style.top = `${((1 - hintPos.y) / 2) * window.innerHeight}px`;
+      hint.style.left = `${((hintPos.x + 1) / 2) * vw}px`;
+      hint.style.top = `${((1 - hintPos.y) / 2) * vh}px`;
       hint.style.setProperty('--hint', data.team[ad]?.accent || '#6fd3ff');
     }
     hint.classList.toggle('is-on', !!hv && Math.abs(hintPos.z) < 1);

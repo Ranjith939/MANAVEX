@@ -224,9 +224,9 @@ main, .foot { position: relative; z-index: 2; }
 :root:not(.has-3d) .travel { display: none; }
 
 /* -------------------------------------------------------------------- hero */
-.hero { min-height: 100vh; padding: 0 var(--gutter); display: flex; flex-direction: column; justify-content: center; position: relative; }
+.hero { min-height: 100svh; padding: 0 var(--gutter); display: flex; flex-direction: column; justify-content: center; position: relative; }
 /* The brand sits on the bottom-left edge of the first screen (hero is taller in 3D mode). */
-.hero .hero__lead { position: absolute; left: var(--gutter); right: var(--gutter); top: 100vh; transform: translateY(-100%); padding-bottom: max(5vh, 96px); } /* clear the cookie strip and AI button */
+.hero .hero__lead { position: absolute; left: var(--gutter); right: var(--gutter); top: 100svh; transform: translateY(-100%); padding-bottom: max(5vh, 96px); } /* clear the cookie strip and AI button */
 /* No 3D (phones, no WebGL): the brand artwork is the first screen, faded into
    the page, with the one-line pitch under it; the h1 stays in the page for
    search and screen readers. */
@@ -309,6 +309,19 @@ main, .foot { position: relative; z-index: 2; }
   .tour.is-live .tour__stage { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); align-items: start; padding-top: 88px; gap: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .tour.is-live .tour__strip { --tilt: 0deg; } }
+/* Phones: the frames are a swipe row, not pinned (landing.js); the live stage
+   fits the visible screen, not the one behind the browser's URL bar. */
+@media (max-width: 899px) {
+  .tour__strip {
+    grid-auto-flow: column; grid-auto-columns: 86%; gap: 12px; margin: 1.5em calc(-1 * var(--gutter)) 0;
+    padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); overflow-x: auto; scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain; scrollbar-width: none;
+  }
+  .tour__strip img { scroll-snap-align: start; }
+  .tour--bare:not(.is-live) .tour__stage { display: flex; flex-direction: column-reverse; }
+  .tour--bare:not(.is-live) .tour__steps { gap: 0; margin-top: 1.5em; }
+  .tour.is-live .tour__stage { height: 100svh; }
+}
 /* Live tour: the real site fills the screen with its edges dissolving into the
    dark room; the link shows once its story is through. */
 .tour--live .tour__stage { display: grid; gap: 1.5em; justify-items: center; }
@@ -463,7 +476,7 @@ main, .foot { position: relative; z-index: 2; }
 .has-3d .member > .cam:first-child { padding-bottom: 90vh; } /* padding: an empty block's margin would collapse away */
 .has-3d .member__card {
   position: fixed; inset: 0; z-index: 30; margin: auto;
-  width: min(880px, calc(100vw - 32px)); height: fit-content; max-height: calc(100vh - 100px); overflow-y: auto;
+  width: min(880px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 100px); overflow-y: auto;
   padding: clamp(20px, 2.6vw, 32px);
   transform: scale(0.12); opacity: 0; pointer-events: none;
   transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -613,6 +626,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--cool); outl
 .foot__bar a { color: var(--ink-2); }
 .foot__bar .foot__credit { font-size: 0.76rem; }
 .foot__links { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+/* Fingers: small text links get a taller hit area. */
+@media (pointer: coarse) {
+  .foot__links { gap: 0; }
+  .foot__links a, .foot__bar a, .pillar__cta { display: inline-block; padding-block: 10px; }
+}
 .foot__links a { overflow-wrap: anywhere; }
 .foot__links a { color: var(--ink-2); text-decoration: none; }
 .foot__links a:hover { color: var(--ink); text-decoration: underline; }
@@ -648,6 +666,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--cool); outl
   font: 500 0.8rem var(--font); color: var(--ink-2);
 }
 .modes__btn:hover { color: var(--ink); background: rgba(255, 255, 255, 0.07); }
+/* A phone's nav: logo, Explore and Start a project on one line. */
+@media (max-width: 560px) {
+  .nav { gap: 10px; }
+  .nav__brand .wordmark { width: 108px; }
+  .modes__more { display: none; }
+  .nav .btn--sm { padding: 0 0.9em; font-size: 0.82rem; }
+}
 
 /* In the studio the page steps aside: no scrolling, no reading column.
    An open member card (from a panel) still shows. */
@@ -785,7 +810,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--cool); outl
 .chat__suggest button { font-size: 0.84rem; padding: 8px 12px; }
 .chat__form { display: flex; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
 .chat__form input { padding: 10px 12px; }
-@media (max-width: 520px) { .chat { margin: auto 12px 12px; max-height: calc(100vh - 24px); } }
+@media (max-width: 520px) { .chat { margin: auto 12px 12px; max-height: calc(100dvh - 24px); } }
 
 /* --------------------------------------------------------------- motion off */
 @media (prefers-reduced-motion: reduce) {

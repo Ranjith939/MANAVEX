@@ -5,7 +5,8 @@
 Desktop (3D): scrolls to each camera marker and screenshots it; then Explore
 (a monitor clicked in the room, desk, artefacts, identity wall) and back to
 the page.
-Mobile (no 3D): screenshots the plain page.
+Phone (3D): the story, a few stops, and a tap on a desk tablet opening its card.
+Mobile (?no3d): screenshots the plain page.
 Flows: AI guide answers a suggested question; inquiry form round-trips.
 Exits non-zero if the page logs errors or a flow fails.
 """
@@ -146,11 +147,54 @@ with sync_playwright() as pw:
         failures.extend(errors)
     page.close()
 
+    # ------------------------------------------------------------- mobile, 3D
+    # A phone gets the studio too ('low' tier): the story, then the desks, where
+    # tapping the tablet in view opens that member's card.
+    m = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=3, is_mobile=True, has_touch=True)
+    m_errors = []
+    m.on("pageerror", lambda e: m_errors.append(str(e)))
+    m.on("console", lambda msg: msg.type == "error" and not any(t in msg.text for t in LOCAL_ONLY) and m_errors.append(f"error: {msg.text}"))
+    m.goto(BASE + ("&" if "?" in BASE else "?") + "debug")
+    try:
+        m.wait_for_selector("html.ready", timeout=90000)
+    except Exception:
+        failures.append("phone: 3D studio never became ready")
+    print("phone mode:", m.evaluate("document.documentElement.className"), m.evaluate("document.documentElement.dataset.tier"))
+    m.evaluate("document.querySelector('[data-consent=essential]')?.click()")
+    m.evaluate("scrollTo(0, document.querySelector('.story').offsetHeight * 0.45)")
+    m.wait_for_timeout(700)
+    m.screenshot(path=str(OUT / "p_story.png"))
+    for i, (pose, offset) in enumerate([("hero", 422), ("near:0", 0), ("teamIntro", 0), ("desk:1", 0), ("desk:2", 0), ("board", 0), ("exit", 0)]):
+        scroll_to_marker(m, pose, offset)
+        m.wait_for_timeout(1800)
+        m.screenshot(path=str(OUT / f"p{i:02d}_{pose.replace(':', '-')}.png"))
+    scroll_to_marker(m, "desk:1", 0)
+    m.wait_for_timeout(2000)
+    tablet = m.evaluate("""() => {
+        const { scene, camera } = window.__studio;
+        let t;
+        scene.traverse((o) => { if (o.userData.member === 1 && o.userData.halo) t = o; });
+        const v = t.getWorldPosition(camera.position.clone()).project(camera);
+        return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight];
+    }""")
+    if not (40 < tablet[0] < 350 and 80 < tablet[1] < 800):
+        failures.append(f"phone: desk:1's tablet is off screen at {tablet}")
+    m.touchscreen.tap(*tablet)
+    m.wait_for_timeout(1200)
+    m.screenshot(path=str(OUT / "p90_card.png"))
+    if not m.locator(".member.is-open").count():
+        failures.append("phone: tapping the tablet opened no card")
+    width = m.evaluate("document.documentElement.scrollWidth")
+    if width > 390:
+        failures.append(f"phone page scrolls sideways ({width}px)")
+    failures.extend(f"phone: {e}" for e in m_errors)
+    m.close()
+
     # ---------------------------------------------------------- mobile, plain
     m = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True)
     m_errors = []
     m.on("pageerror", lambda e: m_errors.append(str(e)))
-    m.goto(BASE)
+    m.goto(BASE + ("&" if "?" in BASE else "?") + "no3d")
     print("mobile mode:", m.evaluate("document.documentElement.className") or "(plain)")
     if m.locator(".modes").is_visible() or m.locator(".studio-ui").is_visible():
         failures.append("mobile shows the 3D studio's controls")

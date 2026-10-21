@@ -35,6 +35,7 @@ import { buildCradle } from './cradleModel.js';
 import { buildMotoFigurine } from './motoModel.js';
 import { buildCharger } from './chargerModel.js';
 import { buildTank } from './tankModel.js';
+import { buildCoffeeMachine } from './coffeeModel.js';
 
 export const ROOM = { w: 15, h: 4.2, back: -6, front: 9 };
 // The project wall's design, shared with blender/studio.py and wall_art.py.
@@ -185,6 +186,18 @@ export class StudioModel {
     this.#mat('sticky_d', 0x7fb2f0, { roughness: 0.9 });
     this.#mat('model_print', 0xd8d2c4, { roughness: 0.5, flatShading: true });
     this.#mat('cable_light', 0xbfc3c8, { roughness: 0.5 });
+    this.#mat('oak', 0xb48a5a, { roughness: 0.6 });
+    this.#mat('book_cream', 0xd9c79a, { roughness: 0.85 });
+    this.#mat('book_green', 0x55603a, { roughness: 0.7 });
+    this.#mat('book_black', 0x24252a, { roughness: 0.6 });
+    this.#mat('book_rust', 0x9a4a2c, { roughness: 0.7 });
+    this.#mat('book_orange', 0xb8692c, { roughness: 0.7 });
+    this.#mat('book_rose', 0xc4a6a0, { roughness: 0.85 });
+    this.#mat('book_blue', 0x9cb3c0, { roughness: 0.85 });
+    this.#mat('book_gold', 0xc2a058, { roughness: 0.35, metalness: 0.7 });
+    this.#mat('tulip_a', 0x6e2950, { roughness: 0.6 });
+    this.#mat('tulip_b', 0xd9a52e, { roughness: 0.6 });
+    this.#mat('tulip_c', 0xa8336b, { roughness: 0.6 });
     this.#glow('led_warm', 0xffb46b, 2.2);
     this.#glow('cove_warm', 0xffa860, 2.4);
     this.#glow('led_cool', 0x6fd3ff, 2.4);
@@ -730,24 +743,102 @@ export class StudioModel {
     }
   }
 
+  // -------------------------------------------------------------- bookshelf
+  // Modular oak cubbies on the left wall, laid out from a photo ("books shelf.jpg",
+  // 593 × 914 px): every box, row and stack below is in that photo's pixels, scaled
+  // so its books come out a real ~25 cm tall. Open-backed, so the wall shows through.
+  #bookshelf() {
+    const M = this.mats;
+    const g = new THREE.Group();
+    g.position.set(-ROOM.w / 2, 0, -1.6);
+    g.rotation.y = Math.PI / 2; // local +x runs along the wall (the photo's right), +z into the room
+    this.group.add(g);
+    const k = 0.0024, T = 0.02, D = 0.28, Z = D - 0.11; // m per px, board, box depth, book centre
+    const X = (px) => (px - 294) * k, Y = (py) => 0.2 + (888 - py) * k;
+    // A cubby from its outer corners; returns the y of its floor.
+    const cubby = ([x0, y0, x1, y1]) => {
+      const l = X(x0), r = X(x1), b = Y(y1), t = Y(y0);
+      [b + T / 2, t - T / 2].forEach((y) => this.#box(r - l, T, D, M.oak, g, [(l + r) / 2, y, D / 2]));
+      [l + T / 2, r - T / 2].forEach((x) => this.#box(T, t - b - 2 * T, D, M.oak, g, [x, (b + t) / 2, D / 2]));
+      return b + T;
+    };
+    const book = (w, h, mat, band, pos, rot) => {
+      const b = new THREE.Group();
+      b.position.set(...pos);
+      if (rot) b.rotation.z = rot;
+      g.add(b);
+      this.#box(w * 0.94, h, 0.2, mat, b, [0, 0, 0]);
+      if (band) [-0.32, 0.32].forEach((f) => this.#box(w * 0.94 + 0.002, 0.012, 0.202, band, b, [0, f * h, 0]));
+    };
+    // Upright books between x0 and x1 (px), slightly uneven heights; returns the row's right edge.
+    const row = (x0, x1, n, hPx, floor, mat, band) => {
+      const w = ((x1 - x0) * k) / n;
+      for (let i = 0; i < n; i++) {
+        const h = hPx * k * (1 - 0.03 * ((i * 7) % 3));
+        book(w, h, mat, band, [X(x0) + w * (i + 0.5), floor + h / 2, Z]);
+      }
+      return X(x1);
+    };
+    // The last book of a row, leaning back onto it.
+    const lean = (right, w, h, floor, mat, band, a = 0.25) =>
+      book(w, h, mat, band, [right + (w / 2) * Math.cos(a) + (h / 2) * Math.sin(a), floor + (w / 2) * Math.sin(a) + (h / 2) * Math.cos(a), Z], a);
+    // Books lying flat, a little out of line.
+    const stack = (cx, wPx, n, tPx, floor, mats) => {
+      for (let i = 0; i < n; i++) {
+        const w = wPx * k * (0.92 + 0.04 * ((i * 5) % 3)), t = tPx * k;
+        this.#box(w, t * 0.96, 0.2 - 0.01 * ((i * 3) % 2), mats[i % mats.length], g, [X(cx) + 0.006 * (((i * 3) % 3) - 1), floor + t * (i + 0.5), Z]);
+      }
+    };
+    const lathe = (pts, mat, pos) => this.#mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 24), mat, g, pos);
+    const cream = [M.book_cream, M.paper];
+
+    stack(122, 100, 8, 12, cubby([33, 32, 205, 195]), cream);
+    let f = cubby([208, 32, 555, 197]);
+    lean(row(220, 418, 12, 110, f, M.book_green, M.book_gold), 0.026, 112 * k, f, M.book_green, M.book_gold);
+    const cx = X(490); // candle holder
+    this.#cyl(0.03, 0.03, 0.01, M.desk_frame, g, [cx, f + 0.005, Z]);
+    this.#cyl(0.007, 0.01, 0.13, M.desk_frame, g, [cx, f + 0.075, Z]);
+    this.#cyl(0.022, 0.012, 0.015, M.desk_frame, g, [cx, f + 0.147, Z]);
+    this.#cyl(0.015, 0.015, 0.035, M.plastic_light, g, [cx, f + 0.172, Z]);
+    row(47, 95, 6, 125, cubby([33, 210, 122, 375]), M.book_orange, M.book_black);
+    f = cubby([125, 210, 457, 375]);
+    [[178, 78, 8], [256, 78, 6], [330, 68, 4], [405, 68, 7]].forEach(([c, w, n]) => stack(c, w, n, 13, f, cream));
+    row(487, 540, 6, 125, cubby([474, 210, 553, 375]), M.book_orange, M.book_black);
+    row(45, 175, 8, 105, cubby([33, 388, 187, 550]), M.book_black, M.red);
+    // Tulips in a dark glass vase.
+    f = cubby([205, 388, 362, 550]);
+    const vx = X(288);
+    lathe([[0, 0], [0.03, 0], [0.05, 0.03], [0.055, 0.06], [0.04, 0.1], [0.025, 0.122], [0.03, 0.13]], M.bezel, [vx, f, Z]);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 8 - 0.5) * 1.3, dz = 0.03 * (((i * 5) % 3) - 1), len = 0.13 + 0.02 * ((i * 7) % 3);
+      const base = [vx, f + 0.12, Z];
+      const tip = [vx + Math.sin(a) * len, f + 0.12 + Math.cos(a) * len, Z + dz];
+      this.#cable(g, [base, [(base[0] + tip[0]) / 2, (base[1] + tip[1]) / 2 + 0.01, Z + dz / 2], tip], 0.0025).material = M.plant;
+      this.#mesh(new THREE.SphereGeometry(0.018, 10, 8), [M.tulip_a, M.tulip_b, M.tulip_c][i % 3], g, tip).scale.set(1, 1.35, 1);
+    }
+    // A tall silver vase with one twisted branch.
+    f = cubby([390, 388, 543, 730]);
+    const tx = X(475);
+    lathe([[0, 0], [0.022, 0], [0.026, 0.02], [0.014, 0.12], [0.008, 0.24], [0.011, 0.25]], M.metal, [tx, f, Z]);
+    this.#cable(g, Array.from({ length: 14 }, (_, i) => {
+      const t = i / 13;
+      return [tx + 0.03 * Math.sin(t * 14) * t, f + 0.24 + t * 0.47, Z + 0.025 * Math.cos(t * 11) * t];
+    }), 0.003);
+    stack(76, 42, 5, 10, cubby([33, 568, 108, 728]), cream);
+    f = cubby([119, 570, 363, 728]);
+    lean(row(128, 270, 9, 100, f, M.book_rust, M.plastic_dark), 0.03, 104 * k, f, M.book_rust, M.plastic_dark);
+    f = cubby([35, 742, 285, 885]);
+    stack(107, 115, 8, 14, f, cream);
+    stack(217, 105, 3, 15, f, cream);
+    f = cubby([300, 742, 553, 888]);
+    stack(360, 90, 12, 10, f, [M.book_rose, M.book_cream, M.book_blue, M.paper, M.book_rose, M.book_blue]);
+    stack(470, 125, 2, 38, f, cream);
+  }
+
   // -------------------------------------------------------------- dressing
   #dressing() {
     const M = this.mats;
-    const s = new THREE.Group();
-    s.position.set(-ROOM.w / 2 + 0.2, 0, -1.6);
-    s.rotation.y = Math.PI / 2;
-    this.group.add(s);
-    [0.9, 1.45, 2.0].forEach((y, row) => {
-      this.#box(2.2, 0.03, 0.32, M.wood, s, [0, y, 0]);
-      for (let i = 0; i < 7; i++) {
-        const w = 0.08 + ((i * 37 + row * 11) % 5) * 0.04;
-        const h = 0.18 + ((i * 13 + row * 7) % 4) * 0.05;
-        const mat = [M.plastic_dark, M.paper, M.desk_frame, M.pcb, M.plastic_light][(i + row) % 5];
-        this.#box(w, h, 0.22, mat, s, [-0.95 + i * 0.3, y + 0.015 + h / 2, 0]);
-      }
-    });
-    this.#box(0.03, 2.1, 0.3, M.desk_frame, s, [-1.1, 1.05, 0]);
-    this.#box(0.03, 2.1, 0.3, M.desk_frame, s, [1.1, 1.05, 0]);
+    this.#bookshelf();
 
     // (The back-right plant stands on the pier between the windows, clear of the monitor grid.)
     [[-6.6, -5.3], [6.7, -2.3], [-6.6, 7.8], [6.4, 7.6]].forEach(([x, z], i) => this.#plant(x, z, i + 1));
@@ -798,6 +889,9 @@ export class StudioModel {
     [-0.9, 0.9].forEach((x) => this.#box(0.06, 0.9, 0.6, M.desk_frame, wb, [x, 0.45, 0]));
     this.#box(0.3, 0.012, 0.2, M.pcb, wb, [-0.4, 0.93, 0]);
     for (let i = 0; i < 5; i++) this.#box(0.03, 0.02, 0.012, M.copper, wb, [-0.5 + i * 0.05, 0.94, 0.07]);
+    const coffee = buildCoffeeMachine(); // between the board and the canister, against the wall
+    coffee.position.set(0, 0.925, -0.15);
+    wb.add(coffee);
     this.#cyl(0.08, 0.08, 0.2, M.plastic_light, wb, [0.3, 1.02, -0.05]);
     this.#box(0.22, 0.16, 0.14, M.plastic_dark, wb, [0.65, 1.0, 0]);
   }

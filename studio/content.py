@@ -439,6 +439,7 @@ TEAM = [
         "headline": "Security • Infrastructure • Reliability • Deployment",
         "accent": "#4CFF9A",
         "visual": "sumant",
+        "screen2": "studio/img/team/sumant-screen2.webp",  # his second curved monitor: programming consoles
         "flow": ["Application", "Security", "Infrastructure", "Deployment", "Monitoring", "Recovery"],
         "summary": "Keeps every system secure, available and recoverable — from cloud setup and hosting to access control and reliable releases.",
         "responsibilities": [
